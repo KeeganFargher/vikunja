@@ -158,6 +158,30 @@ label.two-col {
 	display: flex;
 	align-items: center;
 	gap: .5rem;
+	padding-block: .25rem;
+
+	// Half-width labels and half-width inputs left both cramped on a phone: stack them instead.
+	@media screen and (max-width: $tablet) {
+		flex-direction: column;
+		align-items: stretch;
+		gap: .375rem;
+
+		> span {
+			font-size: .8125rem;
+			font-weight: 600;
+			color: var(--grey-600);
+		}
+
+		> span,
+		:deep(input),
+		:deep(.input),
+		:deep(.select),
+		:deep(.timezone-select),
+		:deep(.multiselect) {
+			flex: 1 1 auto !important;
+			inline-size: 100%;
+		}
+	}
 }
 
 label.two-col > span,

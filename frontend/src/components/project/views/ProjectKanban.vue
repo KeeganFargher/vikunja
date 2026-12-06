@@ -1070,20 +1070,6 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 	}
 }
 
-// Sentence-case filter button that matches the segmented view switcher next to it.
-.project-kanban .filter-container .button {
-	min-block-size: 2.125rem;
-	padding-inline: .75rem;
-	border-radius: 10px;
-	box-shadow: none;
-	background: hsla(var(--grey-500-hsl), .12);
-	color: var(--text-strong);
-
-	&:hover {
-		background: hsla(var(--grey-500-hsl), .2);
-	}
-}
-
 .kanban-column-nav {
 	display: none;
 

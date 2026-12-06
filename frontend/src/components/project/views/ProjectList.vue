@@ -357,13 +357,19 @@ onBeforeUnmount(() => {
 }
 
 .tasks {
-	padding: .5rem;
+	padding: .25rem .5rem .5rem;
+
+	// Hairlines between rows, as on the home page.
+	> :deep(* + *) {
+		border-block-start: 1px solid hsla(var(--grey-500-hsl), .12);
+	}
 }
 
+// Same drop slot as the kanban board.
 .task-ghost {
-	border-radius: $radius;
-	background: var(--grey-100);
-	border: 2px dashed var(--grey-300);
+	border-radius: 10px;
+	background: hsla(var(--primary-hsl), .06);
+	border: 2px dashed hsla(var(--primary-hsl), .55);
 
 	* {
 		opacity: 0;
@@ -371,7 +377,18 @@ onBeforeUnmount(() => {
 }
 
 .list-view__add-task {
-	padding: 1rem 1rem 0;
+	padding: .75rem .75rem .25rem;
+
+	:deep(.add-task-textarea) {
+		min-block-size: 2.75rem;
+		border-radius: 12px;
+	}
+
+	:deep(.add-task-button) {
+		min-inline-size: 2.75rem;
+		border-radius: 12px;
+		box-shadow: none;
+	}
 }
 
 .link-share-view .card {
@@ -407,6 +424,10 @@ onBeforeUnmount(() => {
 
 	:deep(.card) {
 		margin-block-end: 0;
+		border: 0;
+		border-radius: 14px;
+		box-shadow: var(--surface-shadow);
+		overflow: hidden;
 	}
 }
 </style>

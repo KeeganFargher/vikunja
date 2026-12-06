@@ -241,3 +241,47 @@ function getViewRoute(view: ProjectView) {
 	}
 }
 </style>
+
+<style lang="scss">
+// The view's own controls (Sort, Filters, ...) next to the view switcher, styled to match it: tinted,
+// flat, rounded. On phones they shrink to icons so the row fits beside the switcher instead of running
+// off the screen; the label stays in the DOM (visually hidden) as the button's accessible name.
+.switch-view-container .filter-container {
+	display: flex;
+	align-items: center;
+	gap: .375rem;
+	min-inline-size: 0;
+
+	.button {
+		min-block-size: 2.125rem;
+		padding-inline: .75rem;
+		border-radius: 10px;
+		box-shadow: none;
+		background: hsla(var(--grey-500-hsl), .12);
+		color: var(--text-strong);
+
+		&:hover {
+			background: hsla(var(--grey-500-hsl), .2);
+		}
+
+		@media screen and (max-width: $tablet) {
+			min-inline-size: 2.5rem;
+			min-block-size: 2.5rem;
+			padding-inline: .5rem;
+
+			.icon {
+				margin: 0 !important;
+			}
+
+			.icon + span {
+				position: absolute;
+				inline-size: 1px;
+				block-size: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+		}
+	}
+}
+</style>

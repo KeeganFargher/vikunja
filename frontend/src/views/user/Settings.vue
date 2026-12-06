@@ -1,5 +1,6 @@
 <template>
 	<SideNavShell
+		:title="$t('user.settings.title')"
 		:navigation-items="navigationItems"
 		:extra-links="extraSettingsLinks"
 	/>
