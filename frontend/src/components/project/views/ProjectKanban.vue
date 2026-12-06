@@ -38,7 +38,7 @@
 						<template #item="{element: bucket, index: bucketIndex }">
 							<li
 								class="bucket"
-								:class="{'is-collapsed': isCollapsed(bucket)}"
+								:class="[`bucket--tone-${bucketTone(bucket, bucketIndex)}`, {'is-collapsed': isCollapsed(bucket)}]"
 								:data-bucket-id="bucket.id"
 							>
 								<div
@@ -82,6 +82,18 @@
 											class="is-sr-only"
 										>{{ $t('project.kanban.bucketLimitReachedShort') }}</span>
 									</span>
+									<!-- Quick add next to the title, so a long column needs no scrolling to its footer first.
+										It opens the same footer input as the footer button. -->
+									<button
+										v-if="canCreateTasks && !collapsedBuckets[bucket.id] && !isBucketFull(bucket)"
+										v-tooltip="$t('project.kanban.addTask')"
+										type="button"
+										class="bucket-header__add"
+										:aria-label="$t('project.kanban.addTask')"
+										@click.stop="toggleShowNewTaskInput(bucket.id)"
+									>
+										<Icon icon="plus" />
+									</button>
 									<Dropdown
 										v-if="canWrite && !collapsedBuckets[bucket.id]"
 										class="is-right options"
@@ -793,6 +805,18 @@ async function setBucketLimit(bucketId: number, now: boolean = false) {
 	setBucketLimitCancel.value = setTimeout(saveBucketLimit, 2500, bucketId, limit)
 }
 
+// Buckets have no colour of their own in Vikunja, so the title tag cycles through a fixed set of tones
+// by position. The done bucket is always green, so "finished" reads the same on every board.
+const BUCKET_TONES = ['neutral', 'blue', 'amber', 'purple'] as const
+type BucketTone = typeof BUCKET_TONES[number] | 'done'
+
+function bucketTone(bucket: BucketResponse, index: number): BucketTone {
+	if (bucket.id !== 0 && view.value?.done_bucket_id === bucket.id) {
+		return 'done'
+	}
+	return BUCKET_TONES[index % BUCKET_TONES.length]
+}
+
 function isBucketFull(bucket: BucketResponse) {
 	return bucket.limit > 0 && bucket.count >= bucket.limit
 }
@@ -900,7 +924,9 @@ function unCollapseBucket(bucket: BucketResponse) {
 <style lang="scss">
 $ease-out: all .3s cubic-bezier(0.23, 1, 0.32, 1);
 $bucket-width: 300px;
-$bucket-header-height: 60px;
+$bucket-header-height: 48px;
+// Shared by cards, the drop slot and the add-column button so the board reads as one shape.
+$card-radius: 14px;
 $bucket-right-margin: 1rem;
 $crazy-height-calculation: '100vh - 4.5rem - 1.5rem - 1rem - 1.5rem - 11px';
 $crazy-height-calculation-tasks: '#{$crazy-height-calculation} - 1rem - 2.5rem - 2rem - #{$button-height} - 1rem';
@@ -933,6 +959,7 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		list-style: none;
 	}
 
+	// Where a dragged card will land: a dashed slot in the accent colour instead of a grey box.
 	.ghost {
 		position: relative;
 
@@ -944,17 +971,65 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 			content: '';
 			position: absolute;
 			display: block;
-			inset-block-start: 0.25rem;
-			inset-inline-end: 0.5rem;
-			inset-block-end: 0.25rem;
-			inset-inline-start: 0.5rem;
-			border: 3px dashed var(--grey-300);
-			border-radius: $radius;
+			inset: .375rem 4px;
+			border: 2px dashed hsla(var(--primary-hsl), .55);
+			background: hsla(var(--primary-hsl), .06);
+			border-radius: $card-radius;
+		}
+	}
+
+	// Title tag colours. Light values first, then dark mode, which Vikunja switches with a class on <html>.
+	.bucket--tone-neutral {
+		--bucket-tag-bg: hsl(220, 14%, 91%);
+		--bucket-tag-fg: hsl(217, 19%, 27%);
+
+		:root.dark & {
+			--bucket-tag-bg: hsl(217, 19%, 24%);
+			--bucket-tag-fg: hsl(216, 20%, 84%);
+		}
+	}
+
+	.bucket--tone-blue {
+		--bucket-tag-bg: hsl(228, 100%, 95%);
+		--bucket-tag-fg: hsl(230, 52%, 43%);
+
+		:root.dark & {
+			--bucket-tag-bg: hsl(220, 45%, 20%);
+			--bucket-tag-fg: hsl(222, 100%, 81%);
+		}
+	}
+
+	.bucket--tone-amber {
+		--bucket-tag-bg: hsl(41, 100%, 92%);
+		--bucket-tag-fg: hsl(39, 100%, 26%);
+
+		:root.dark & {
+			--bucket-tag-bg: hsl(39, 55%, 16%);
+			--bucket-tag-fg: hsl(39, 100%, 74%);
+		}
+	}
+
+	.bucket--tone-purple {
+		--bucket-tag-bg: hsl(266, 76%, 95%);
+		--bucket-tag-fg: hsl(266, 59%, 45%);
+
+		:root.dark & {
+			--bucket-tag-bg: hsl(266, 35%, 20%);
+			--bucket-tag-fg: hsl(266, 100%, 86%);
+		}
+	}
+
+	.bucket--tone-done {
+		--bucket-tag-bg: hsl(135, 44%, 94%);
+		--bucket-tag-fg: hsl(142, 57%, 27%);
+
+		:root.dark & {
+			--bucket-tag-bg: hsl(150, 42%, 14%);
+			--bucket-tag-fg: hsl(142, 60%, 70%);
 		}
 	}
 
 	.bucket {
-		border-radius: $radius;
 		position: relative;
 
 		margin: 0 $bucket-right-margin 0 0;
@@ -963,7 +1038,11 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		inline-size: $bucket-width;
 		display: flex;
 		flex-direction: column;
-		overflow: hidden; // Make sure the edges are always rounded
+		// Columns are open lanes on the page background rather than grey boxes: the cards carry the
+		// structure. overflow stays hidden for the scroll container, so tasks keep inline padding below
+		// to give the card shadows room.
+		background: transparent;
+		overflow: hidden;
 
 		@media screen and (max-width: $tablet) {
 			scroll-snap-align: center;
@@ -976,12 +1055,12 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		}
 
 		.task-item {
-			background-color: var(--grey-100);
-			padding: .25rem .5rem;
+			background-color: transparent;
+			padding: .375rem 4px;
 			position: relative;
 
 			&:first-of-type {
-				padding-block-start: .5rem;
+				padding-block-start: .25rem;
 			}
 
 			&:last-of-type {
@@ -1004,9 +1083,7 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		}
 
 		h2 {
-			font-size: 1rem;
 			margin: 0;
-			font-weight: 600 !important;
 		}
 
 		&.new-bucket {
@@ -1016,10 +1093,19 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 			// to hide the fact we just made the button smaller.
 			min-inline-size: calc(#{$bucket-width} + 1rem);
 			background: transparent;
+			padding-block-start: .5rem;
 
 			.button {
-				background: var(--grey-100);
+				background: transparent;
+				border: 1.5px dashed var(--grey-300);
+				border-radius: $card-radius;
+				color: var(--grey-600);
 				inline-size: 100%;
+
+				&:hover {
+					background: var(--white);
+					border-color: var(--grey-400);
+				}
 			}
 		}
 
@@ -1030,6 +1116,10 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 			// Using negative margins instead of translateY here to make all other buckets fill the empty space
 			margin-inline-end: calc((#{$bucket-width} - #{$bucket-header-height} - #{$bucket-right-margin}) * -1);
 			cursor: pointer;
+			// A folded column has no cards left to give it shape, so it gets a faint strip to click.
+			background: var(--white);
+			border-radius: $card-radius;
+			box-shadow: var(--shadow-xs);
 
 			.tasks, .bucket-footer {
 				display: none;
@@ -1038,11 +1128,11 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 	}
 
 	.bucket-header {
-		background-color: var(--grey-100);
+		background-color: transparent;
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		padding: .5rem;
+		gap: .5rem;
+		padding: .5rem 4px;
 		block-size: $bucket-header-height;
 
 		.icon.has-text-success {
@@ -1050,20 +1140,75 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		}
 
 		.limit {
-			padding: 0 .5rem;
-			font-weight: bold;
+			font-size: .8rem;
+			font-weight: 500;
+			color: var(--grey-500);
 			white-space: nowrap;
 
 			&.is-max {
 				color: var(--danger-text);
+				font-weight: 600;
 			}
 		}
 
+		// The bucket title is a contenteditable Bulma input. Drawn as a soft coloured tag until it is
+		// being edited, when it goes back to looking like a field.
 		.title.input {
 			block-size: auto;
-			padding: .4rem .5rem;
+			inline-size: auto;
+			min-inline-size: 0;
+			max-inline-size: 60%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 			display: inline-block;
 			cursor: pointer;
+			padding: .2rem .75rem;
+			border: 0;
+			border-radius: 999px;
+			box-shadow: none;
+			background: var(--bucket-tag-bg);
+			color: var(--bucket-tag-fg);
+			font-size: .8rem;
+			font-weight: 700 !important;
+			line-height: 1.4;
+
+			&:focus {
+				background: var(--white);
+				color: var(--text);
+				box-shadow: 0 0 0 2px hsla(var(--primary-hsl), .5);
+				border-radius: 8px;
+				text-overflow: clip;
+				cursor: text;
+			}
+		}
+
+		.bucket-header__add {
+			margin-inline-start: auto;
+			inline-size: 1.75rem;
+			block-size: 1.75rem;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			border: 0;
+			border-radius: 8px;
+			background: transparent;
+			color: var(--grey-500);
+			cursor: pointer;
+
+			&:hover {
+				background: var(--white);
+				color: var(--text);
+			}
+		}
+
+		// Keeps the menu at the far end whether or not the add button is shown.
+		.options {
+			margin-inline-start: auto;
+		}
+
+		.bucket-header__add + .options {
+			margin-inline-start: 0;
 		}
 	}
 
@@ -1076,20 +1221,27 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		inset-block-end: 0;
 		z-index: 2;
 		block-size: min-content;
-		padding: .5rem;
-		background-color: var(--grey-100);
-		border-end-start-radius: $radius;
-		border-end-end-radius: $radius;
+		padding: .375rem 4px .5rem;
+		// Matches the page so cards scrolling underneath the sticky footer disappear behind it.
+		background-color: var(--site-background);
 		transform: none;
 		// At fractional device pixel ratios the scroll clip ends below the sticky footer, showing a sliver of tasks
-		box-shadow: 0 1px 0 var(--grey-100);
+		box-shadow: 0 1px 0 var(--site-background);
 
 		.button {
 			background-color: transparent;
+			justify-content: flex-start;
+			color: var(--grey-600);
+			border-radius: 10px;
 
 			&:hover {
 				background-color: var(--white);
+				color: var(--text);
 			}
+		}
+
+		.input {
+			border-radius: 10px;
 		}
 	}
 }

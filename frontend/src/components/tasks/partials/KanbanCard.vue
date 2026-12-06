@@ -20,43 +20,22 @@
 			v-if="coverImageBlobUrl"
 			:src="coverImageBlobUrl"
 			alt=""
-			class="tw:w-full"
+			class="kanban-card__cover"
 		>
-		<div class="p-2">
-			<div class="tw:flex tw:justify-between">
-				<span class="task-id">
-					<Done
-						class="kanban-card__done"
-						:is-done="task.done"
-						variant="small"
-					/>
-					{{ getTaskIdentifier(task) }}
-					<span
-						v-if="showTaskPosition"
-						class="tw:text-red-600 tw:ps-2"
-					>
-						{{ task.position }}
-					</span>
-				</span>
-				<span
-					v-if="new Date(task.due_date ?? 0).getTime() > 0"
-					v-tooltip="formatDateLong(task.due_date)"
-					class="due-date"
-				>
-					<span class="icon">
-						<OverdueIndicator v-if="isOverdue" />
-						<Icon
-							v-else
-							:icon="['far', 'calendar-alt']"
-						/>
-					</span>
-					<time :datetime="formatISO(task.due_date)">
-						{{ formatDisplayDate(task.due_date) }}
-					</time>
-				</span>
-			</div>
-			
-			<h3>
+		<div class="kanban-card__body">
+			<span
+				v-if="projectTitle"
+				class="project-title"
+			>
+				{{ projectTitle }}
+			</span>
+
+			<h3 class="kanban-card__title">
+				<Done
+					class="kanban-card__done"
+					:is-done="task.done"
+					variant="small"
+				/>
 				<RouterLink
 					:to="{ name: 'task.detail', params: {id: task.id} }"
 					class="kanban-card__title-link"
@@ -68,26 +47,49 @@
 					{{ task.title }}
 				</RouterLink>
 			</h3>
-			
-			<span
-				v-if="projectTitle"
-				class="project-title"
-			>
-				{{ projectTitle }}
-			</span>
+
+			<Labels
+				class="kanban-card__labels"
+				:labels="task.labels"
+			/>
 
 			<ProgressBar
 				v-if="task.percent_done > 0"
 				class="task-progress"
 				:value="task.percent_done * 100"
 			/>
+
+			<!-- Due date leads the footer because it is what people scan a board for; the rest is quiet metadata,
+				and the assignees sit at the far end the way they do on most boards. -->
 			<div class="footer">
-				<Labels :labels="task.labels" />
+				<span
+					v-if="new Date(task.due_date ?? 0).getTime() > 0"
+					v-tooltip="formatDateLong(task.due_date)"
+					class="due-date"
+				>
+					<OverdueIndicator v-if="isOverdue" />
+					<Icon
+						v-else
+						:icon="['far', 'calendar-alt']"
+					/>
+					<time :datetime="formatISO(task.due_date)">
+						{{ formatDisplayDate(task.due_date) }}
+					</time>
+				</span>
 				<PriorityLabel
 					:priority="task.priority"
 					:done="task.done"
 					class="is-inline-flex is-align-items-center"
 				/>
+				<span class="task-id">
+					{{ getTaskIdentifier(task) }}
+					<span
+						v-if="showTaskPosition"
+						class="tw:text-red-600 tw:ps-2"
+					>
+						{{ task.position }}
+					</span>
+				</span>
 				<span
 					v-if="task.attachments.length > 0"
 					class="icon"
@@ -112,14 +114,15 @@
 					:task="task"
 					class="project-task-icon"
 				/>
-				<AssigneeList
-					v-if="task.assignees.length > 0"
-					:assignees="task.assignees"
-					:avatar-size="24"
-				/>
 				<ChecklistSummary
 					:task="task"
 					class="checklist"
+				/>
+				<AssigneeList
+					v-if="task.assignees.length > 0"
+					class="kanban-card__assignees"
+					:assignees="task.assignees"
+					:avatar-size="24"
 				/>
 			</div>
 		</div>
@@ -310,18 +313,26 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 $task-background: var(--white);
+// Matches $card-radius in ProjectKanban.vue (drop slot, add-column button).
+$card-radius: 14px;
 
 .task {
 	-webkit-touch-callout: none; // iOS Safari
 	user-select: none;
 	cursor: pointer;
-	box-shadow: var(--shadow-xs);
+	// Two layers: a tight edge so the card reads on a light page, and a soft wide one for lift.
+	box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .12), 0 4px 16px -8px hsla(var(--grey-500-hsl), .28);
 	display: block;
 
-	font-size: .9rem;
-	border-radius: $radius;
+	font-size: .875rem;
+	border-radius: $card-radius;
 	background: $task-background;
 	overflow: hidden;
+	transition: box-shadow .15s ease, transform .15s ease;
+
+	&:hover {
+		box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .16), 0 8px 24px -10px hsla(var(--grey-500-hsl), .4);
+	}
 
 	&.loader-container.is-loading::after {
 		inline-size: 1.5rem;
@@ -331,10 +342,31 @@ $task-background: var(--white);
 		border-width: 2px;
 	}
 
-	h3 {
+	.kanban-card__cover {
+		display: block;
+		inline-size: 100%;
+		// A fixed band keeps tall photos from turning one card into the whole column.
+		block-size: 7.5rem;
+		object-fit: cover;
+	}
+
+	.kanban-card__body {
+		padding: .75rem .875rem .875rem;
+		display: flex;
+		flex-direction: column;
+		gap: .5rem;
+	}
+
+	.kanban-card__title {
+		margin: 0;
 		font-family: $family-sans-serif;
-		font-size: .85rem;
+		font-size: .925rem;
+		font-weight: 600;
+		line-height: 1.4;
 		word-break: break-word;
+		display: flex;
+		align-items: baseline;
+		gap: .375rem;
 	}
 
 	.kanban-card__title-link {
@@ -342,25 +374,15 @@ $task-background: var(--white);
 		text-decoration: none;
 	}
 
-	.due-date {
-		float: inline-end;
-		display: flex;
-		align-items: center;
-		padding: 0 .25rem;
-		font-size: .85rem;
-
-		.icon {
-			margin-inline-end: .25rem;
-		}
-
-	}
-
-	&[data-is-overdue] .due-date {
-		color: var(--danger-text);
-	}
-
-	.label-wrapper .tag {
-		margin: .5rem .5rem 0 0;
+	// Labels keep their own colours; only the shape changes to a small pill.
+	.kanban-card__labels :deep(.tag) {
+		margin: 0;
+		block-size: auto;
+		padding: .125rem .5rem;
+		border-radius: 999px;
+		font-size: .7rem;
+		font-weight: 600;
+		line-height: 1.5;
 	}
 
 	.footer {
@@ -369,51 +391,77 @@ $task-background: var(--white);
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: .25rem;
-		margin-block-start: .25rem;
+		gap: .375rem .625rem;
+		color: var(--grey-500);
+		font-size: .75rem;
 
 		:deep(.checklist-summary) {
 			padding-inline-start: 0;
+			font-size: .75rem;
 		}
 
-		.assignees {
-			display: flex;
+		:deep(.comment-count) {
+			font-size: .75rem;
+		}
 
-			.user {
-				display: inline;
-				margin: 0;
-
-				img {
-					margin: 0;
-				}
-			}
+		.icon {
+			inline-size: auto;
+			block-size: auto;
 		}
 
 		.priority-label {
 			font-size: .75rem;
-			padding: 0 .5rem 0 .25rem;
+			padding: .125rem .5rem;
+			border-radius: 6px;
+			background: var(--grey-100);
 
 			.icon {
 				block-size: 1rem;
-				padding: 0 .25rem;
+				padding: 0 .25rem 0 0;
 				margin-block-start: 0;
 			}
 		}
 	}
 
-	.footer .icon,
-	.due-date,
-	.priority-label {
+	// Due date as a small chip with its calendar icon; it turns warm when the task is late.
+	.due-date {
+		display: inline-flex;
+		align-items: center;
+		gap: .3rem;
+		padding: .125rem .5rem;
+		border-radius: 6px;
 		background: var(--grey-100);
-		border-radius: $radius;
-		padding: 0 .5rem;
+		color: var(--grey-700);
+		font-weight: 500;
 	}
 
-	.task-id, .project-title {
+	&[data-is-overdue] .due-date {
+		background: hsla(var(--danger-h), var(--danger-s), var(--danger-l), .12);
+		color: var(--danger-text);
+	}
+
+	.task-id {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.project-title {
 		color: var(--grey-500);
-		font-size: .8rem;
-		margin-block-end: .25rem;
+		font-size: .75rem;
+		font-weight: 500;
+	}
+
+	.kanban-card__assignees {
+		margin-inline-start: auto;
 		display: flex;
+
+		:deep(.user) {
+			display: inline;
+			margin: 0;
+
+			img {
+				margin: 0;
+			}
+		}
 	}
 
 	&.is-moving {
@@ -427,18 +475,19 @@ $task-background: var(--white);
 	&.has-custom-background-color {
 		color: #000000; // pure black, not grey-800: guarantees 4.5:1 at the luminance flip point
 
-		.footer .icon,
 		.due-date,
-		.priority-label {
-			background: hsl(220, 13%, 91%);
-		}
-
-		// beat component-level color: var(--grey-500) so secondary text tracks the guaranteed main text color
-		.task-id, .project-title {
+		.footer .priority-label {
+			background: hsla(0, 0%, 100%, .55);
 			color: inherit;
 		}
 
-		.footer :deep(.checklist-summary) {
+		// beat component-level color: var(--grey-500) so secondary text tracks the guaranteed main text color
+		.footer, .project-title {
+			color: inherit;
+		}
+
+		.footer :deep(.checklist-summary),
+		.footer :deep(.comment-count) {
 			color: inherit;
 		}
 	}
@@ -447,10 +496,10 @@ $task-background: var(--white);
 		--white: hsla(var(--white-h), var(--white-s), var(--white-l), var(--white-a)) !important;
 		color: var(--white);
 
-		.footer .icon,
 		.due-date,
-		.priority-label {
+		.footer .priority-label {
 			background: hsl(215, 27.9%, 16.9%); // grey-800
+			color: var(--white);
 		}
 
 		.footer {
@@ -460,11 +509,12 @@ $task-background: var(--white);
 		}
 
 		// beat component-level color: var(--grey-500) so secondary text tracks the guaranteed main text color
-		.task-id, .project-title {
+		.footer, .project-title {
 			color: inherit;
 		}
 
-		.footer :deep(.checklist-summary) {
+		.footer :deep(.checklist-summary),
+		.footer :deep(.comment-count) {
 			color: inherit;
 		}
 
@@ -476,19 +526,16 @@ $task-background: var(--white);
 	}
 }
 
+// Sits inline before the title, so it is shrunk to a tag rather than a block.
 .kanban-card__done {
-	margin-inline-end: .25rem;
+	flex: none;
+	font-size: .7rem;
 }
 
 .task-progress {
-	margin: 8px 0 0;
+	margin: 0;
 	inline-size: 100%;
-	block-size: 0.5rem;
-}
-
-:deep(.comment-count) {
-	background: var(--grey-100);
-	border-radius: $radius;
-	padding: 0.25rem;
+	block-size: 4px;
+	border-radius: 4px;
 }
 </style>
