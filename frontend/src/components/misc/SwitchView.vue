@@ -48,7 +48,7 @@ withDefaults(defineProps<{
 		color: var(--text-strong);
 		background: var(--white);
 		font-weight: 600;
-		box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .25);
+		box-shadow: var(--surface-shadow-flat);
 	}
 }
 </style>

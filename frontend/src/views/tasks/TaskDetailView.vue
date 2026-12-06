@@ -1492,7 +1492,7 @@ h2 .button {
 		padding: .5rem .625rem .375rem;
 		border-radius: 12px;
 		background: var(--white);
-		box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .1);
+		box-shadow: var(--surface-shadow-flat);
 		min-inline-size: 0;
 	}
 
@@ -1522,7 +1522,7 @@ h2 .button {
 	margin-block-end: .5rem;
 	border-radius: 12px;
 	background: var(--white);
-	box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .1);
+	box-shadow: var(--surface-shadow-flat);
 }
 
 .details.labels-list,

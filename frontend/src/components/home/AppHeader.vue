@@ -196,7 +196,7 @@ $user-dropdown-width-mobile: 5rem;
 
 	// Slightly see-through with a blur, so content scrolling underneath stays legible and the bar
 	// reads as a layer instead of a flat band.
-	background: hsla(var(--grey-100-hsl), .82);
+	background: color-mix(in srgb, var(--site-background) 82%, transparent);
 	backdrop-filter: saturate(180%) blur(12px);
 	border-block-end: 1px solid hsla(var(--grey-500-hsl), .14);
 	padding-inline-end: .5rem;

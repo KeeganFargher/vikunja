@@ -467,26 +467,66 @@ defineExpose({
 		}
 	}
 
+	// Two lines per task: the title on its own line, then one quiet line of facts (due date first,
+	// then priority, project, labels, people, icons). Previously project and priority came before the
+	// title inside one run of text, so on a phone the title was lost in the wrap.
 	.tasktext,
 	&.tasktext {
-		text-overflow: ellipsis;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .25rem .5rem;
+		min-inline-size: 0;
 		word-wrap: break-word;
 		word-break: break-word;
-		display: -webkit-box;
 		hyphens: auto;
-		-webkit-line-clamp: 4;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
 
 		flex: 1 0 50%;
 
+		// The wrapper around project, colour, priority and title only groups markup; its children
+		// take part in the line layout directly so the title can move to the front.
+		> span:first-child {
+			display: contents;
+		}
+
+		> * {
+			order: 3;
+		}
+
+		> span:first-child > * {
+			order: 2;
+		}
+
+		// Spelled out through the wrapper so it outranks the "> span:first-child > *" order above.
+		> span:first-child > :deep(.task-glance-trigger) {
+			order: -1;
+			flex: 1 0 100%;
+			display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+		}
+
+		> .dueDate {
+			order: 0;
+		}
+
+		> span:first-child > .priority-label {
+			order: 1;
+		}
+
+		.task-project,
+		.priority-label {
+			margin: 0 !important;
+			padding: 0 !important;
+			font-size: .8125rem;
+		}
 	}
 
 	// Due date as a small chip, upright (italics made every row look like a footnote).
 	.dueDate {
 		display: inline-flex;
 		align-items: center;
-		margin-inline-start: .375rem;
 		padding: .0625rem .4375rem;
 		border-radius: 6px;
 		background: hsla(var(--grey-500-hsl), .1);
@@ -522,11 +562,18 @@ defineExpose({
 		white-space: nowrap;
 	}
 
-	.tasktext :deep(.color-bubble),
-	.tasktext :deep(.avatar-wrapper),
+	.tasktext :deep(.labels) {
+		margin: 0 !important;
+	}
+
 	.tasktext :deep(.labels .tag) {
-		vertical-align: middle;
-		transform: translateY(-2px);
+		margin: 0;
+		block-size: auto;
+		padding: .0625rem .5rem;
+		border-radius: 999px;
+		font-size: .6875rem;
+		font-weight: 600;
+		line-height: 1.6;
 	}
 
 	.avatar {
@@ -664,6 +711,17 @@ defineExpose({
 // A compact progress meter at the end of the row on wide screens; ProgressBar already moves itself
 // to a full-width line under the row on phones.
 .task > .progress-bar {
+	// Accent fill on a faint track; the default track is a fixed light grey that glares in dark mode.
+	--progress-value-background-color: var(--primary);
+	--progress-bar-background-color: hsla(var(--grey-500-hsl), .2);
+	block-size: 4px;
+
+	// On phones it sits on its own line: line it up with the text, not the checkbox.
+	@media screen and (max-width: $tablet) {
+		margin-inline-start: 2.75rem !important;
+		inline-size: calc(100% - 4.5rem) !important;
+	}
+
 	@media screen and (min-width: $tablet) {
 		flex: 0 0 5rem;
 		inline-size: 5rem;

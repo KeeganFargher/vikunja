@@ -174,7 +174,22 @@ function handleClearLabelFilter() {
 	letter-spacing: -0.02em;
 
 	@media screen and (max-width: $tablet) {
-		font-size: 1.5rem;
+		font-size: 1.375rem;
+	}
+}
+
+// Input and button as one matched pair: same height and corners, no floating shadow on the button.
+.home__add-task {
+	:deep(.add-task-textarea) {
+		min-block-size: 2.75rem;
+		border-radius: 12px;
+		box-shadow: var(--surface-shadow-flat);
+	}
+
+	:deep(.add-task-button) {
+		min-inline-size: 2.75rem;
+		border-radius: 12px;
+		box-shadow: none;
 	}
 }
 
@@ -188,8 +203,52 @@ function handleClearLabelFilter() {
 	color: var(--text-strong);
 }
 
-// Recently opened projects are a shortcut row, not a showcase: shorter cards.
-.home__last-viewed :deep(.project-grid) {
-	--project-grid-item-height: 6.5rem;
+// Recently opened projects are a shortcut row, not a showcase: short cards with a two-line title.
+.home__last-viewed {
+	:deep(.project-grid) {
+		--project-grid-item-height: 5rem;
+		--project-grid-gap: .625rem;
+
+		// Phones: one swipeable row instead of a two-column wall of tall cards.
+		@media screen and (max-width: $tablet) {
+			display: grid;
+			grid-auto-flow: column;
+			grid-template-columns: none;
+			grid-auto-columns: 9.5rem;
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+			// Bleed to the screen edges so the row visibly continues off-screen.
+			margin-inline: -.75rem;
+			padding-inline: .75rem;
+			scroll-padding-inline: .75rem;
+
+			&::-webkit-scrollbar {
+				display: none;
+			}
+
+			> .project-grid-item {
+				scroll-snap-align: start;
+			}
+		}
+	}
+
+	:deep(.project-card) {
+		--project-card-padding: .75rem;
+	}
+
+	:deep(.project-title) {
+		font-size: .9375rem;
+		max-block-size: none;
+		-webkit-line-clamp: 2;
+	}
+
+	// Favourite and settings buttons can't hide behind hover on touch screens, and on a 5rem
+	// shortcut card they crowd out the name. They stay on the Projects page.
+	@media (pointer: coarse) {
+		:deep(.project-actions) {
+			display: none;
+		}
+	}
 }
 </style>

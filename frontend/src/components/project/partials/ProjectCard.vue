@@ -102,7 +102,7 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	background: var(--white);
 	padding: var(--project-card-padding);
 	border-radius: 14px;
-	box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .12), 0 4px 16px -8px hsla(var(--grey-500-hsl), .28);
+	box-shadow: var(--surface-shadow);
 	transition: box-shadow $transition;
 	position: relative;
 
@@ -111,7 +111,7 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	flex-wrap: wrap;
 
 	&:hover {
-		box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .16), 0 8px 24px -10px hsla(var(--grey-500-hsl), .4);
+		box-shadow: var(--surface-shadow-hover);
 	}
 
 	&:active,

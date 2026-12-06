@@ -1456,7 +1456,7 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		.input {
 			min-block-size: 2.75rem;
 			border-radius: 12px;
-			box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .12);
+			box-shadow: var(--surface-shadow-flat);
 		}
 	}
 

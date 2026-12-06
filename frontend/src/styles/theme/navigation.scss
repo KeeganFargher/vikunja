@@ -44,7 +44,7 @@
     &.other-menu-items li:has(> a.router-link-exact-active),
     li > div:has(> a.router-link-exact-active) {
       background: var(--white);
-      box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .2);
+      box-shadow: var(--surface-shadow-flat);
     }
 
     li + li {

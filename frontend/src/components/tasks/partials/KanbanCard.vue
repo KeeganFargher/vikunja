@@ -350,7 +350,7 @@ $card-radius: 14px;
 	user-select: none;
 	cursor: pointer;
 	// Two layers: a tight edge so the card reads on a light page, and a soft wide one for lift.
-	box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .12), 0 4px 16px -8px hsla(var(--grey-500-hsl), .28);
+	box-shadow: var(--surface-shadow);
 	display: block;
 
 	font-size: .875rem;
@@ -360,7 +360,7 @@ $card-radius: 14px;
 	transition: box-shadow .15s ease;
 
 	&:hover {
-		box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .16), 0 8px 24px -10px hsla(var(--grey-500-hsl), .4);
+		box-shadow: var(--surface-shadow-hover);
 	}
 
 	&.loader-container.is-loading::after {
