@@ -51,7 +51,11 @@ h4,
 h5,
 h6 {
   font-family: $vikunja-font;
-  font-weight: 400 !important;
+  // Still !important: Bulma's .title/.subtitle weights would otherwise win on mixed elements.
+  // 600 instead of 400 because headings no longer have a display face to set them apart.
+  font-weight: 600 !important;
+  letter-spacing: -0.011em;
+  color: var(--text-strong);
 }
 
 // FIXME: these helpers should be mixins

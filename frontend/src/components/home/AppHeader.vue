@@ -77,7 +77,7 @@
 					>
 						<UserAvatar
 							:user="authStore.info"
-							:size="40"
+							:size="32"
 							class="avatar"
 						/>
 						<span class="username">{{ authStore.userDisplayName }}</span>
@@ -179,9 +179,9 @@ const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEA
 $user-dropdown-width-mobile: 5rem;
 
 .navbar {
-	--navbar-button-min-width: 40px;
-	--navbar-gap-width: 1rem;
-	--navbar-icon-size: 1.25rem;
+	--navbar-button-min-width: 2.5rem;
+	--navbar-gap-width: .75rem;
+	--navbar-icon-size: 1.0625rem;
 
 	position: fixed;
 	inset-block-start: 0;
@@ -194,11 +194,16 @@ $user-dropdown-width-mobile: 5rem;
 	gap: var(--navbar-gap-width);
 	min-block-size: $navbar-height;
 
-	background: var(--site-background);
+	// Slightly see-through with a blur, so content scrolling underneath stays legible and the bar
+	// reads as a layer instead of a flat band.
+	background: hsla(var(--grey-100-hsl), .82);
+	backdrop-filter: saturate(180%) blur(12px);
+	border-block-end: 1px solid hsla(var(--grey-500-hsl), .14);
+	padding-inline-end: .5rem;
+	align-items: center;
 
 	@media screen and (min-width: $tablet) {
-		padding-inline-start: 2rem;
-		align-items: stretch;
+		padding-inline: 1.25rem .75rem;
 	}
 
 	&.menu-active {
@@ -210,8 +215,17 @@ $user-dropdown-width-mobile: 5rem;
 	// FIXME: notifications should provide a slot for the icon instead, so that we can style it as we want
 	:deep() {
 		.trigger-button {
-			color: var(--grey-400);
+			color: var(--grey-500);
 			font-size: var(--navbar-icon-size);
+			inline-size: 2.5rem;
+			block-size: 2.5rem;
+			border-radius: 10px;
+			transition: background-color $transition, color $transition;
+
+			&:hover {
+				background: hsla(var(--grey-500-hsl), .12);
+				color: var(--text-strong);
+			}
 		}
 	}
 }
@@ -229,11 +243,10 @@ $user-dropdown-width-mobile: 5rem;
 
 .menu-button {
 	margin-inline-end: auto;
-	align-self: stretch;
 	flex: 0 0 auto;
 
 	@media screen and (max-width: $tablet) {
-		margin-inline-start: 1rem;
+		margin-inline-start: .5rem;
 	}
 }
 
@@ -251,15 +264,19 @@ $user-dropdown-width-mobile: 5rem;
 	}
 }
 
+// A page title, not a banner: the content below carries its own heading where it needs one.
 .project-title {
 	font-size: 1rem;
+	font-weight: 600;
+	color: var(--text-strong);
+	letter-spacing: -0.011em;
 	// We need the following for overflowing ellipsis to work
 	text-overflow: ellipsis;
 	overflow: hidden;
 	white-space: nowrap;
 
 	@media screen and (min-width: $tablet) {
-		font-size: 1.75rem;
+		font-size: 1.125rem;
 	}
 }
 
@@ -272,19 +289,26 @@ $user-dropdown-width-mobile: 5rem;
 }
 
 .project-title-button {
-	align-self: stretch;
-	min-inline-size: var(--navbar-button-min-width);
+	min-inline-size: 2.25rem;
+	block-size: 2.25rem;
 	display: flex;
 	place-items: center;
 	justify-content: center;
-	font-size: var(--navbar-icon-size);
-	color: var(--grey-400);
+	font-size: .9375rem;
+	color: var(--grey-500);
+	border-radius: 8px;
+
+	&:hover {
+		background: hsla(var(--grey-500-hsl), .12);
+		color: var(--text-strong);
+	}
 }
 
 .navbar-end {
 	flex: 0 0 auto;
 	display: flex;
-	align-items: stretch;
+	align-items: center;
+	gap: .125rem;
 
 	>* {
 		min-inline-size: var(--navbar-button-min-width);
@@ -292,12 +316,20 @@ $user-dropdown-width-mobile: 5rem;
 }
 
 .username-dropdown-trigger {
-	padding-inline-start: .75rem;
+	padding-block: .25rem;
+	padding-inline-start: .375rem;
 	display: inline-flex;
 	align-items: center;
-	font-size: .85rem;
-	font-weight: 700;
+	font-size: .875rem;
+	font-weight: 600;
 	gap: .5rem;
+	border-radius: 999px;
+	color: var(--text-strong);
+	transition: background-color $transition;
+
+	&:hover {
+		background: hsla(var(--grey-500-hsl), .12);
+	}
 	
 	:deep(.avatar) {
 		margin-inline-end: 0;
@@ -326,12 +358,14 @@ $user-dropdown-width-mobile: 5rem;
 
 .dropdown-icon {
 	transition: transform $transition;
+	color: var(--grey-500);
+	font-size: .75rem;
 }
 
 .avatar {
 	border-radius: 100%;
 	vertical-align: middle;
-	block-size: 40px;
+	block-size: 32px;
 	margin-inline-end: .5rem;
 }
 </style>

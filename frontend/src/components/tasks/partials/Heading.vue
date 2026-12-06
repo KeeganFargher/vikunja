@@ -203,15 +203,23 @@ async function cancel(element: HTMLInputElement) {
 	// 1.8rem is the font-size, 1.125 is the line-height, .3rem padding everywhere, 1px border around the whole thing.
 	min-block-size: calc(1.8rem * 1.125 + .6rem + 2px);
 	margin-inline-end: 0;
+	line-height: 1.2;
 
 	@media screen and (max-width: $tablet) {
-		margin: 0 -.3rem .5rem; // the title has 0.3rem padding - this make the text inside of it align with the rest
+		margin: 0 -.3rem .25rem; // the title has 0.3rem padding - this make the text inside of it align with the rest
+		// 1.8rem took three lines for an ordinary title on a phone.
+		font-size: 1.375rem;
+		min-block-size: calc(1.375rem * 1.2 + .6rem + 2px);
 	}
 }
 
 .title.task-id {
 	color: var(--grey-400);
 	white-space: nowrap;
+
+	@media screen and (max-width: $tablet) {
+		font-size: .875rem;
+	}
 }
 
 .color-bubble {
@@ -222,14 +230,21 @@ async function cancel(element: HTMLInputElement) {
 // Modal renders its own fixed close button from $tablet up
 .close {
 	display: none;
-	font-size: 2rem;
+	font-size: 1.25rem;
 	line-height: 1;
 	position: absolute;
-	inset-inline-end: 1.25rem;
-	inset-block-start: 1.1rem;
+	inset-inline-end: .75rem;
+	inset-block-start: .75rem;
+	inline-size: 2.75rem;
+	block-size: 2.75rem;
+	border-radius: 50%;
+	color: var(--grey-700);
+	background: hsla(var(--grey-500-hsl), .12);
 
 	@media screen and (max-width: $tablet) {
-		display: block;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 	}
 }
 

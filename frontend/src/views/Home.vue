@@ -1,8 +1,18 @@
 <template>
-	<div class="content has-text-centered">
-		<h1 v-if="salutation">
-			{{ salutation }}
-		</h1>
+	<div class="home">
+		<!-- Left-aligned page header: today's date for orientation, the greeting as the page title.
+			Centred headings in a tool you scan every day pull the eye away from the content. -->
+		<header class="home__header">
+			<p class="home__date">
+				{{ today }}
+			</p>
+			<h1
+				v-if="salutation"
+				class="home__greeting"
+			>
+				{{ salutation }}
+			</h1>
+		</header>
 
 		<Message
 			v-if="deletionScheduledAt !== null"
@@ -20,26 +30,28 @@
 			</RouterLink>
 		</Message>
 		<AddTask
-			class="is-max-width-desktop"
+			class="home__add-task"
 			@tasksAdded="updateTaskKey"
 		/>
 		<ImportHint v-if="tasksLoaded" />
-		<div
+		<section
 			v-if="authStore.settings.frontend_settings.show_last_viewed !== false && projectHistory.length > 0"
-			class="is-max-width-desktop has-text-start mbs-4"
+			class="home__section home__last-viewed"
 		>
-			<h2>{{ $t('home.lastViewed') }}</h2>
+			<h2 class="home__section-title">
+				{{ $t('home.lastViewed') }}
+			</h2>
 			<ProjectCardGrid
 				v-cy="'projectCardGrid'"
 				:projects="projectHistory"
 				:show-even-number-of-projects="true"
 			/>
-		</div>
+		</section>
 		<ShowTasks
 			v-if="projectList.hasProjects"
 			:key="showTasksKey"
 			:label-ids="labelIds"
-			class="show-tasks"
+			class="home__section"
 			@tasksLoaded="tasksLoaded = true"
 			@clearLabelFilter="handleClearLabelFilter"
 		/>
@@ -48,6 +60,7 @@
 
 <script lang="ts" setup>
 import {ref, computed, watch} from 'vue'
+import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from 'vue-router'
 
 import Message from '@/components/misc/Message.vue'
@@ -67,6 +80,10 @@ import {useAuthStore} from '@/stores/auth'
 import {useBaseStore} from '@/stores/base'
 
 const salutation = useDaytimeSalutation()
+
+const {locale} = useI18n({useScope: 'global'})
+// "Sunday, 6 December": orientation for a page you open first thing.
+const today = computed(() => new Date().toLocaleDateString(locale.value, {weekday: 'long', day: 'numeric', month: 'long'}))
 
 const authStore = useAuthStore()
 const projectList = useProjects()
@@ -129,7 +146,50 @@ function handleClearLabelFilter() {
 </script>
 
 <style scoped lang="scss">
-.show-tasks {
+.home {
+	max-inline-size: 56rem;
+	margin-inline: auto;
+	padding-block-end: 3rem;
+}
+
+.home__header {
+	margin-block: .5rem 1.25rem;
+
+	@media screen and (max-width: $tablet) {
+		margin-block: 0 1rem;
+	}
+}
+
+.home__date {
+	margin: 0;
+	color: var(--grey-500);
+	font-size: .875rem;
+	font-weight: 600;
+}
+
+.home__greeting {
+	margin: .125rem 0 0;
+	font-size: 1.875rem;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+
+	@media screen and (max-width: $tablet) {
+		font-size: 1.5rem;
+	}
+}
+
+.home__section {
 	margin-block-start: 2rem;
+}
+
+.home__section-title {
+	margin: 0 0 .75rem;
+	font-size: 1rem;
+	color: var(--text-strong);
+}
+
+// Recently opened projects are a shortcut row, not a showcase: shorter cards.
+.home__last-viewed :deep(.project-grid) {
+	--project-grid-item-height: 6.5rem;
 }
 </style>

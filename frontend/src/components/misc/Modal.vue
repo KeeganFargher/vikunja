@@ -286,7 +286,10 @@ $modal-width: 1024px;
 	// though getComputedStyle still reports the color. The dialog fills the
 	// viewport anyway, and its opacity transition fades the scrim with it —
 	// same as the old div-based .modal-mask.
-	background: rgba(0, 0, 0, .8);
+	// A tinted, lighter scrim with a slight blur: the page stays recognisable behind the dialog
+	// instead of going nearly black.
+	background: hsla(222, 47%, 11%, .55);
+	backdrop-filter: blur(2px);
 	color: #ffffff;
 	// Fill viewport
 	position: fixed;
@@ -409,6 +412,8 @@ $modal-width: 1024px;
 // used e.g. for <TaskDetailViewModal>
 .scrolling .modal-content {
 	inline-size: 100%;
+	border-radius: 16px;
+	box-shadow: 0 24px 64px -16px hsla(222, 47%, 11%, .45);
 	margin: $modal-margin auto;
 
 	max-block-size: none; // reset bulma
@@ -426,6 +431,8 @@ $modal-width: 1024px;
 
 	@media screen and (max-width: $desktop), print {
 		margin: 0;
+		border-radius: 0;
+		box-shadow: none;
 	}
 }
 
@@ -531,7 +538,19 @@ $modal-width: 1024px;
 	inset-block-start: .5rem;
 	inset-inline-end: $close-button-padding;
 	color: var(--white);
-	font-size: 2rem;
+	font-size: 1.25rem;
+	inline-size: 2.5rem;
+	block-size: 2.5rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: hsla(0, 0%, 100%, .14);
+	transition: background-color $transition;
+
+	&:hover {
+		background: hsla(0, 0%, 100%, .24);
+	}
 
 	@media screen and (min-width: $desktop) and (width <= calc(#{$desktop	} + #{$close-button-min-space})) {
 		inset-block-start: calc(5px + $modal-margin);

@@ -1092,7 +1092,7 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		gap: .375rem;
 		overflow-x: auto;
 		scrollbar-width: none;
-		margin: 0 -0.5rem .5rem;
+		margin: 0 -0.75rem .5rem;
 		padding: 0 .75rem .25rem;
 		block-size: $column-nav-height;
 		align-items: center;
@@ -1161,7 +1161,8 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 	@media screen and (max-width: $tablet) {
 		block-size: calc(#{$crazy-height-calculation} - #{$filter-container-height} - #{$column-nav-height} + 9px);
 		scroll-snap-type: x mandatory;
-		margin: 0 -0.5rem;
+		// Bleeds to the screen edges by cancelling the app content's .75rem phone padding.
+		margin: 0 -0.75rem;
 		padding: 0 .75rem;
 		scroll-padding-inline: .75rem;
 

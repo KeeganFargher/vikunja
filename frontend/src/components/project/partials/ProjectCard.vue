@@ -6,7 +6,6 @@
 			'has-background': Boolean(blurHashUrl || background)
 		}"
 		:style="{
-			'border-inline-start': project.hex_color ? `0.25rem solid ${project.hex_color}` : undefined,
 			'background-image': blurHashUrl ? `url(${blurHashUrl})` : undefined,
 		}"
 	>
@@ -14,6 +13,13 @@
 			class="project-background background-fade-in"
 			:class="{'is-visible': background}"
 			:style="{'background-image': background ? `url(${background})` : undefined}"
+		/>
+		<!-- The project colour as a small swatch: identifies the project without the heavy coloured edge. -->
+		<span
+			v-if="project.hex_color && !background"
+			class="project-swatch"
+			:style="{'background-color': project.hex_color}"
+			aria-hidden="true"
 		/>
 		<span
 			v-if="project.is_archived"
@@ -95,8 +101,8 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	--project-card-padding: 1rem;
 	background: var(--white);
 	padding: var(--project-card-padding);
-	border-radius: $radius;
-	box-shadow: var(--shadow-sm);
+	border-radius: 14px;
+	box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .12), 0 4px 16px -8px hsla(var(--grey-500-hsl), .28);
 	transition: box-shadow $transition;
 	position: relative;
 
@@ -105,7 +111,7 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 	flex-wrap: wrap;
 
 	&:hover {
-		box-shadow: var(--shadow-md);
+		box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .16), 0 8px 24px -10px hsla(var(--grey-500-hsl), .4);
 	}
 
 	&:active,
@@ -148,10 +154,11 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 .project-title {
 	align-self: flex-end;
 	font-family: $vikunja-font;
-	font-weight: 400;
-	font-size: 1.5rem;
-	line-height: var(--title-line-height);
-	color: var(--text);
+	font-weight: 600;
+	font-size: 1.0625rem;
+	letter-spacing: -0.011em;
+	line-height: 1.35;
+	color: var(--text-strong);
 	inline-size: 100%;
 	margin-block-end: 0;
 	max-block-size: calc(100% - (var(--project-card-padding) + 1rem)); // padding & height of the "is archived" badge
@@ -228,5 +235,14 @@ const textOnlyDescription = computed(() => htmlToPreviewText(props.project.descr
 .saved-filter-icon {
 	color: var(--grey-300);
 	font-size: .75em;
+}
+
+.project-swatch {
+	position: absolute !important;
+	inset-block-start: var(--project-card-padding);
+	inset-inline-start: var(--project-card-padding);
+	inline-size: .75rem;
+	block-size: .75rem;
+	border-radius: 4px;
 }
 </style>

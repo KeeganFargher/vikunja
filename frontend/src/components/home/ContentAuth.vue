@@ -164,13 +164,16 @@ onBeforeUnmount(() => {
 	inset-block-start: 0.5rem;
 	inset-inline-end: 0.5rem;
 	z-index: 31;
-	inline-size: 3rem;
-	block-size: 3rem;
+	inline-size: 2.75rem;
+	block-size: 2.75rem;
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	font-size: 2rem;
-	color: var(--grey-400);
+	font-size: 1.25rem;
+	color: var(--grey-700);
+	background: var(--white);
+	border-radius: 50%;
+	box-shadow: var(--shadow-sm);
 	line-height: 1;
 	transition: all $transition;
 
@@ -208,8 +211,12 @@ onBeforeUnmount(() => {
 		min-block-size: calc(100vh - 4rem);
 	}
 
+	@media screen and (max-width: $tablet) {
+		padding: 1rem .75rem 0;
+	}
+
 	@media screen and (min-width: $tablet) {
-		padding: $navbar-height + 1.5rem 1.5rem 0 1.5rem;
+		padding: $navbar-height + 1.5rem 2rem 0 2rem;
 	}
 
 	&.is-menu-enabled {
@@ -238,7 +245,9 @@ onBeforeUnmount(() => {
 	inset-inline-end: 0;
 	block-size: 100vh;
 	inline-size: 100vw;
-	background: hsla(var(--grey-100-hsl), 0.8);
+	// A dim scrim rather than a milky wash: the drawer clearly sits on top and the page behind
+	// clearly reads as "tap to close".
+	background: hsla(222, 47%, 11%, .35);
 	z-index: 5;
 	opacity: 0;
 	transition: all $transition;

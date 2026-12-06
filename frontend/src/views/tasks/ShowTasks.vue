@@ -3,7 +3,7 @@
 		v-cy="'showTasks'"
 		class="is-max-width-desktop has-text-start"
 	>
-		<h2 class="mbe-2 title">
+		<h2 class="show-tasks__title">
 			{{ pageTitle }}
 		</h2>
 		<Message
@@ -319,9 +319,19 @@ watchEffect(() => setTitle(pageTitle.value))
 </script>
 
 <style lang="scss" scoped>
+.show-tasks__title {
+	margin: 0 0 .75rem;
+	font-size: 1rem;
+}
+
+// Rows on one card, split by hairlines, so the list scans as one block instead of floating lines.
 .tasks {
 	list-style: none;
 	margin: 0;
+
+	> li + li {
+		border-block-start: 1px solid hsla(var(--grey-500-hsl), .12);
+	}
 }
 
 .show-tasks-options {

@@ -103,6 +103,9 @@
 				class="menu"
 				:aria-label="$t('project.pseudo.favorites.title')"
 			>
+				<h2 class="menu-label">
+					{{ $t('project.pseudo.favorites.title') }}
+				</h2>
 				<ProjectsNavigation
 					:model-value="favoriteProjects"
 					:can-edit-order="false"
@@ -115,6 +118,9 @@
 				class="menu"
 				:aria-label="$t('navigation.savedFilters')"
 			>
+				<h2 class="menu-label">
+					{{ $t('navigation.savedFilters') }}
+				</h2>
 				<ProjectsNavigation
 					:model-value="savedFilterProjects"
 					:can-edit-order="false"
@@ -126,6 +132,9 @@
 				class="menu"
 				:aria-label="$t('project.projects')"
 			>
+				<h2 class="menu-label">
+					{{ $t('project.projects') }}
+				</h2>
 				<ProjectsNavigation
 					:model-value="projects"
 					:can-edit-order="true"
@@ -180,9 +189,9 @@ const savedFilterProjects = computed(() => projectList.savedFilterProjects)
 .logo {
 	display: block;
 
-	padding-inline-start: 1rem;
+	padding-inline-start: 1.25rem;
 	margin-inline-end: 1rem;
-	margin-block-end: 1rem;
+	margin-block-end: .75rem;
 
 	@media screen and (min-width: $tablet) {
 		display: none;
@@ -194,9 +203,10 @@ const savedFilterProjects = computed(() => projectList.savedFilterProjects)
 
 	display: flex;
 	flex-direction: column;
+	gap: 1.25rem;
 	background: var(--site-background);
 	color: $vikunja-nav-color;
-	padding: 1rem 0;
+	padding: .75rem 0 1rem;
 	transition: transform $transition-duration ease-in;
 	position: fixed;
 	inset-block-start: $navbar-height;
@@ -210,10 +220,14 @@ const savedFilterProjects = computed(() => projectList.savedFilterProjects)
 		transform: translateX(100%);
 	}
 
+	// On phones the sidebar is a drawer over the page: capped width so a sliver of the page
+	// (and the scrim that closes it) stays visible, and a shadow so it reads as on top.
 	@media screen and (max-width: $tablet) {
 		inset-block-start: 0;
-		inline-size: 70vw;
+		inline-size: min(84vw, 20rem);
+		padding-block-start: 1rem;
 		z-index: 20;
+		box-shadow: var(--shadow-lg);
 	}
 
 	&.is-active {
@@ -244,23 +258,19 @@ const savedFilterProjects = computed(() => projectList.savedFilterProjects)
 }
 
 .top-menu .menu-list {
-	li {
-		font-weight: 600;
-		font-family: $vikunja-font;
-	}
-
 	.list-menu-link,
 	li > a {
-		padding-inline-start: 2rem;
-		display: inline-block;
+		padding-inline-start: .75rem;
+		display: flex;
+		gap: .125rem;
 
 		.icon {
-			padding-block-end: .25rem;
+			padding-block-end: 0;
 		}
 	}
 }
 
 .menu + .menu {
-	padding-block-start: math.div($navbar-padding, 2);
+	padding-block-start: 0;
 }
 </style>

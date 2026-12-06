@@ -5,13 +5,20 @@
 	}
 }
 
-// Task detail sections are h2 for a correct heading outline but keep the smaller h3 sizing
-.content h2.task-section-title {
-	font-size: 1.5em;
+// Task detail sections are h2 for a correct heading outline. Sized as section labels, not page
+// titles: the task title is the one big thing in the dialog.
+.content h2.task-section-title,
+h2.task-section-title {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	margin-block: 1.5rem .75rem;
+	font-size: 1.0625rem;
 
 	.icon,
 	.is-small {
-		font-size: 1rem;
+		font-size: .875rem;
+		color: var(--grey-500);
 	}
 }
 

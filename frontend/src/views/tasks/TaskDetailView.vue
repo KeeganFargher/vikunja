@@ -83,6 +83,20 @@
 				/>
 			</nav>
 
+			<!-- Phones stack the action panel under all the content, so finishing a task meant scrolling
+				past the description and comments. This copy sits right under the title on phones only;
+				the shortcut stays on the panel's button. -->
+			<XButton
+				v-if="canWrite"
+				:class="{'is-pending': !task.done}"
+				class="mobile-mark-done d-print-none"
+				icon="check-double"
+				variant="secondary"
+				@click="toggleTaskDone()"
+			>
+				{{ task.done ? $t('task.detail.undone') : $t('task.detail.done') }}
+			</XButton>
+
 			<ChecklistSummary :task="task" />
 
 			<!-- Content and buttons -->
@@ -1349,13 +1363,14 @@ function setRelatedTasksActive() {
 }
 
 .is-modal .task-view {
-	border-radius: $radius;
-	padding: 1rem;
+	border-radius: 16px;
+	padding: 1.5rem 2rem 2rem;
 	color: var(--text);
 	background-color: var(--site-background) !important;
 
 	@media screen and (width <= calc(#{$desktop} + 1px)) {
 		border-radius: 0;
+		padding: 1rem;
 	}
 }
 
@@ -1368,12 +1383,19 @@ function setRelatedTasksActive() {
 }
 
 
+// Breadcrumb under the title: where the task lives, quietly.
 .subtitle {
 	color: var(--grey-500);
-	margin-block-end: 1rem;
+	font-size: .875rem;
+	margin-block: .25rem .75rem;
 
 	a {
-		color: var(--grey-800);
+		color: var(--grey-700);
+		font-weight: 500;
+
+		&:hover {
+			color: var(--text-strong);
+		}
 	}
 }
 
@@ -1425,9 +1447,19 @@ h2 .button {
 	flex-flow: row wrap;
 	margin-block-end: 0;
 
+	// Small label above each value, so the values (not the labels) are what you read.
 	.detail-title {
-		display: block;
-		color: var(--grey-400);
+		display: flex;
+		align-items: center;
+		gap: .375rem;
+		margin-block-end: .25rem;
+		color: var(--grey-500);
+		font-size: .75rem;
+		font-weight: 600;
+
+		.icon, svg {
+			font-size: .75rem;
+		}
 	}
 
 	.none {
@@ -1440,6 +1472,57 @@ h2 .button {
 		break-after: always; // New syntax
 	}
 
+}
+
+// The task's properties as a grid of small cells instead of loose Bulma columns: each cell is one
+// fact (who, when, how urgent), aligned and scannable, and the grid reflows to two or one column
+// on narrow screens.
+.detail-content > .columns.details {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+	gap: .5rem;
+	margin: 0 0 .5rem;
+	padding: 0;
+
+	@media screen and (max-width: $tablet) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	> .column {
+		padding: .5rem .625rem .375rem;
+		border-radius: 12px;
+		background: var(--white);
+		box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .1);
+		min-inline-size: 0;
+	}
+
+	// Assignee search needs the room.
+	> .column.assignees {
+		grid-column: 1 / -1;
+	}
+
+	// The cell is already the box: its select or input shouldn't draw a second one until touched.
+	> .column :deep(.select select),
+	> .column :deep(.input:not(.has-defaults)) {
+		background: transparent;
+		border-color: transparent;
+		box-shadow: none;
+		padding-inline-start: .25rem;
+
+		&:not(:disabled):hover,
+		&:focus {
+			background: var(--scheme-main);
+			border-color: var(--border);
+		}
+	}
+}
+
+.detail-content > .labels-list.details {
+	padding: .5rem .625rem;
+	margin-block-end: .5rem;
+	border-radius: 12px;
+	background: var(--white);
+	box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .1);
 }
 
 .details.labels-list,
@@ -1502,6 +1585,9 @@ h2 .button {
 	}
 }
 
+// The action panel: one prominent "done" button, then quiet list-style actions grouped under small
+// headings. Fifteen equally loud white buttons made every action look as important as finishing
+// the task. On phones the actions become a two-column grid so the panel isn't a mile long.
 .action-buttons {
 	@media screen and (min-width: $tablet) {
 		position: sticky;
@@ -1509,18 +1595,73 @@ h2 .button {
 		align-self: flex-start;
 	}
 
+	@media screen and (max-width: $tablet) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: .375rem;
+
+		// Headings, the done button and the created/updated footer span both columns.
+		> .button--mark-done,
+		> :not(.button) {
+			grid-column: 1 / -1;
+		}
+	}
+
 	.button {
 		inline-size: 100%;
-		margin-block-end: .5rem;
-		justify-content: left;
+		margin-block-end: 2px;
+		justify-content: flex-start;
+		gap: .5rem;
+		min-block-size: 2.25rem;
+		padding-inline: .625rem;
+		background: transparent;
+		box-shadow: none;
+		border-radius: 8px;
+		color: var(--text);
+		font-weight: 500;
+		text-align: start;
+
+		@media (pointer: coarse) {
+			min-block-size: 2.75rem;
+		}
+
+		:deep(.icon) {
+			color: var(--grey-500);
+		}
+
+		&:hover {
+			background: hsla(var(--grey-500-hsl), .1);
+			color: var(--text-strong);
+		}
 
 		&.has-light-text {
 			color: var(--white);
 		}
 
+		&.is-danger {
+			color: var(--danger-text);
+
+			:deep(.icon) {
+				color: inherit;
+			}
+
+			&:hover {
+				background: hsla(var(--danger-h), var(--danger-s), var(--danger-l), .1);
+			}
+		}
+
 		&.button--mark-done {
-			background-color: transparent;
-			box-shadow: none;
+			justify-content: center;
+			min-block-size: 2.75rem;
+			margin-block-end: .75rem;
+			border-radius: 10px;
+			font-weight: 600;
+			background-color: hsla(var(--success-h), var(--success-s), var(--success-l), .14);
+			color: var(--success-dark);
+
+			:deep(.icon) {
+				color: inherit;
+			}
 
 			// bright brand green with fixed dark text passes contrast in both themes
 			&.is-pending {
@@ -1565,13 +1706,43 @@ h2 .button {
 	}
 }
 
+.mobile-mark-done {
+	display: none;
+
+	@media screen and (max-width: $tablet) {
+		display: flex;
+		inline-size: 100%;
+		min-block-size: 2.75rem;
+		margin-block-end: .75rem;
+		border-radius: 10px;
+		box-shadow: none;
+		font-weight: 600;
+		background-color: hsla(var(--success-h), var(--success-s), var(--success-l), .14);
+		color: var(--success-dark);
+
+		&.is-pending {
+			background-color: var(--success);
+			color: hsl(215, 27.9%, 16.9%);
+		}
+	}
+}
+
+// The panel's own done button would be a duplicate on phones.
+.action-buttons .button.button--mark-done {
+	@media screen and (max-width: $tablet) {
+		display: none;
+	}
+}
+
 .action-heading {
 	text-transform: uppercase;
-	color: var(--grey-700);
-	font-size: .75rem;
+	letter-spacing: .06em;
+	color: var(--grey-500);
+	font-size: .6875rem;
 	font-weight: 700;
-	margin: .5rem 0;
-	display: inline-block;
+	margin: .875rem 0 .25rem;
+	padding-inline: .625rem;
+	display: block;
 }
 
 .scroll-to-comments-button {

@@ -437,15 +437,16 @@ defineExpose({
 .task {
 	display: flex;
 	flex-wrap: wrap;
-	padding: .4rem;
+	padding: .5rem .5rem .5rem .625rem;
 	transition: background-color $transition;
 	align-items: center;
 	cursor: pointer;
-	border-radius: $radius;
+	border-radius: 10px;
 	border: 2px solid transparent;
+	font-size: .9375rem;
 
 	&:hover {
-		background-color: var(--grey-100);
+		background-color: hsla(var(--grey-500-hsl), .07);
 	}
 
 	&:has(*:focus-visible), &:focus {
@@ -481,9 +482,22 @@ defineExpose({
 
 	}
 
+	// Due date as a small chip, upright (italics made every row look like a footnote).
 	.dueDate {
-		display: inline-block;
-		margin-inline-start: 5px;
+		display: inline-flex;
+		align-items: center;
+		margin-inline-start: .375rem;
+		padding: .0625rem .4375rem;
+		border-radius: 6px;
+		background: hsla(var(--grey-500-hsl), .1);
+		color: var(--grey-700);
+		font-size: .8125rem;
+		font-weight: 500;
+		vertical-align: middle;
+
+		time {
+			font-style: normal !important;
+		}
 
 		&:focus-visible {
 			box-shadow: none;
@@ -496,13 +510,15 @@ defineExpose({
 	}
 
 	&[data-is-overdue] .dueDate {
+		background: hsla(var(--danger-h), var(--danger-s), var(--danger-l), .12);
 		color: var(--danger-text);
 	}
 
 	.task-project {
 		inline-size: auto;
-		color: var(--grey-400);
-		font-size: .9rem;
+		color: var(--grey-500);
+		font-size: .8125rem;
+		font-weight: 500;
 		white-space: nowrap;
 	}
 
@@ -537,6 +553,16 @@ defineExpose({
 		&:hover {
 			color: var(--grey-900);
 		}
+	}
+
+	// Avatars are enough in a row; AssigneeList's phone usernames would wrap the row again.
+	:deep(.user .username) {
+		display: none;
+	}
+
+	a.task-link {
+		color: var(--text-strong);
+		font-weight: 500;
 	}
 
 	.favorite {
@@ -632,6 +658,17 @@ defineExpose({
 		block-size: 2rem;
 		border-inline-start-color: var(--grey-300);
 		border-block-end-color: var(--grey-300);
+	}
+}
+
+// A compact progress meter at the end of the row on wide screens; ProgressBar already moves itself
+// to a full-width line under the row on phones.
+.task > .progress-bar {
+	@media screen and (min-width: $tablet) {
+		flex: 0 0 5rem;
+		inline-size: 5rem;
+		min-inline-size: 0;
+		margin-inline: .5rem;
 	}
 }
 

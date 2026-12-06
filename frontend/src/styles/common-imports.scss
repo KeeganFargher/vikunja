@@ -18,7 +18,9 @@ $family-sans-serif: 'Open Sans', Helvetica, Arial, sans-serif;
 // mobile minimum width
 $mobile: 320px;
 
-$vikunja-font: 'Quicksand', sans-serif;
+// Headings used the rounded Quicksand face, which is most of what made the UI read as dated.
+// They now share the body face and get their hierarchy from weight and size instead.
+$vikunja-font: $family-sans-serif;
 
 $pagination-current-border: var(--primary);
 $navbar-item-active-color: var(--primary);
