@@ -5,6 +5,7 @@
 		:class="{
 			'is-loading': showLoading,
 			'draggable': !loadingInternal,
+			'is-done': task.done,
 			'has-light-text': !colorIsDark(color),
 			'has-custom-background-color': color ?? undefined,
 		}"
@@ -30,23 +31,42 @@
 				{{ projectTitle }}
 			</span>
 
-			<h3 class="kanban-card__title">
-				<Done
-					class="kanban-card__done"
-					:is-done="task.done"
-					variant="small"
-				/>
-				<RouterLink
-					:to="{ name: 'task.detail', params: {id: task.id} }"
-					class="kanban-card__title-link"
-					draggable="false"
-					@click.exact.prevent.stop="openTaskDetail()"
-					@click.ctrl.stop
-					@click.meta.stop
+			<!-- Hierarchy, top to bottom: what it is (title), how it's sorted (labels), when it's due,
+				then quiet metadata. Ticking it off happens right on the card instead of a hidden ctrl+click. -->
+			<div class="kanban-card__heading">
+				<button
+					type="button"
+					class="kanban-card__check"
+					:aria-pressed="task.done"
+					:aria-label="task.done ? $t('task.detail.undone') : $t('task.detail.markAsDone', {task: task.title})"
+					@click.stop="toggleTaskDone(task)"
 				>
-					{{ task.title }}
-				</RouterLink>
-			</h3>
+					<Icon icon="check" />
+				</button>
+				<h3 class="kanban-card__title">
+					<RouterLink
+						:to="{ name: 'task.detail', params: {id: task.id} }"
+						class="kanban-card__title-link"
+						draggable="false"
+						@click.exact.prevent.stop="openTaskDetail()"
+						@click.ctrl.stop
+						@click.meta.stop
+					>
+						{{ task.title }}
+					</RouterLink>
+				</h3>
+				<!-- The id is reference, not content: small and muted at the end of the title line, so it
+					never needs a footer row of its own. -->
+				<span class="task-id">
+					{{ getTaskIdentifier(task) }}
+					<span
+						v-if="showTaskPosition"
+						class="tw:text-red-600 tw:ps-2"
+					>
+						{{ task.position }}
+					</span>
+				</span>
+			</div>
 
 			<Labels
 				class="kanban-card__labels"
@@ -59,13 +79,12 @@
 				:value="task.percent_done * 100"
 			/>
 
-			<!-- Due date leads the footer because it is what people scan a board for; the rest is quiet metadata,
-				and the assignees sit at the far end the way they do on most boards. -->
 			<div class="footer">
 				<span
-					v-if="new Date(task.due_date ?? 0).getTime() > 0"
+					v-if="hasDueDate"
 					v-tooltip="formatDateLong(task.due_date)"
 					class="due-date"
+					:class="`due-date--${dueUrgency}`"
 				>
 					<OverdueIndicator v-if="isOverdue" />
 					<Icon
@@ -81,15 +100,10 @@
 					:done="task.done"
 					class="is-inline-flex is-align-items-center"
 				/>
-				<span class="task-id">
-					{{ getTaskIdentifier(task) }}
-					<span
-						v-if="showTaskPosition"
-						class="tw:text-red-600 tw:ps-2"
-					>
-						{{ task.position }}
-					</span>
-				</span>
+
+				<!-- Everything after the spacer is secondary: icons say "there is more inside", and assignees
+					close the row the way they do on most boards. -->
+				<span class="footer__spacer" />
 				<span
 					v-if="task.attachments.length > 0"
 					class="icon"
@@ -122,7 +136,7 @@
 					v-if="task.assignees.length > 0"
 					class="kanban-card__assignees"
 					:assignees="task.assignees"
-					:avatar-size="24"
+					:avatar-size="22"
 				/>
 			</div>
 		</div>
@@ -138,7 +152,6 @@ import {useGlobalNow} from '@/composables/useGlobalNow'
 import PriorityLabel from '@/components/tasks/partials/PriorityLabel.vue'
 import OverdueIndicator from '@/components/tasks/partials/OverdueIndicator.vue'
 import ProgressBar from '@/components/misc/ProgressBar.vue'
-import Done from '@/components/misc/Done.vue'
 import Labels from '@/components/tasks/partials/Labels.vue'
 import ChecklistSummary from './ChecklistSummary.vue'
 import CommentCount from './CommentCount.vue'
@@ -197,6 +210,22 @@ const isOverdue = computed(() => (
 	new Date(props.task.due_date ?? 0).getTime() > 0 &&
 	new Date(props.task.due_date ?? 0).getTime() <= now.value.getTime()
 ))
+
+const hasDueDate = computed(() => new Date(props.task.due_date ?? 0).getTime() > 0)
+
+// The due chip carries the card's urgency: late is red, due within a day is amber, the rest stays
+// neutral so the warm colours keep meaning something. A done task is never urgent.
+const DUE_SOON_MS = 24 * 60 * 60 * 1000
+const dueUrgency = computed<'overdue' | 'soon' | 'later'>(() => {
+	if (isOverdue.value) {
+		return 'overdue'
+	}
+	const untilDue = new Date(props.task.due_date ?? 0).getTime() - now.value.getTime()
+	if (!props.task.done && untilDue <= DUE_SOON_MS) {
+		return 'soon'
+	}
+	return 'later'
+})
 
 async function toggleTaskDone(task: TaskResponse) {
 	const isRecurringTask = task.repeat_after > 0 || task.repeat_mode === TASK_REPEAT_MODES.REPEAT_MODE_MONTH
@@ -328,7 +357,7 @@ $card-radius: 14px;
 	border-radius: $card-radius;
 	background: $task-background;
 	overflow: hidden;
-	transition: box-shadow .15s ease, transform .15s ease;
+	transition: box-shadow .15s ease;
 
 	&:hover {
 		box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .16), 0 8px 24px -10px hsla(var(--grey-500-hsl), .4);
@@ -351,22 +380,70 @@ $card-radius: 14px;
 	}
 
 	.kanban-card__body {
-		padding: .75rem .875rem .875rem;
+		padding: .75rem .875rem .8125rem;
 		display: flex;
 		flex-direction: column;
 		gap: .5rem;
 	}
 
+	.kanban-card__heading {
+		display: flex;
+		align-items: flex-start;
+		gap: .5rem;
+	}
+
+	// Round tick in front of the title. Empty ring until hovered or done, so a column of open tasks
+	// stays calm. Sits above the touch drag handle (z-index 1) so it can be tapped on phones.
+	.kanban-card__check {
+		position: relative;
+		z-index: 2;
+		flex: none;
+		inline-size: 1.125rem;
+		block-size: 1.125rem;
+		margin-block-start: .125rem;
+		padding: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: 1.5px solid var(--grey-400);
+		border-radius: 50%;
+		background: transparent;
+		color: transparent;
+		font-size: .625rem;
+		cursor: pointer;
+		transition: background-color .15s, border-color .15s, color .15s;
+
+		// Invisible 40px hit area around the 18px ring, for fingers.
+		&::before {
+			content: '';
+			position: absolute;
+			inset: -.7rem;
+		}
+
+		&:hover,
+		&:focus-visible {
+			border-color: var(--success);
+			color: var(--success);
+		}
+	}
+
 	.kanban-card__title {
 		margin: 0;
+		// Take the whole line; as a shrink-to-fit flex item the line clamp wrapped titles early.
+		flex: 1 1 auto;
+		min-inline-size: 0;
 		font-family: $family-sans-serif;
-		font-size: .925rem;
-		font-weight: 600;
+		font-size: .9375rem;
+		// global.scss sets every heading to 400 !important, so a heavier title has to say !important too.
+		font-weight: 600 !important;
 		line-height: 1.4;
+		color: var(--text-strong);
 		word-break: break-word;
-		display: flex;
-		align-items: baseline;
-		gap: .375rem;
+		// Three lines is enough to recognise a task; the rest is one tap away.
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 	}
 
 	.kanban-card__title-link {
@@ -378,11 +455,11 @@ $card-radius: 14px;
 	.kanban-card__labels :deep(.tag) {
 		margin: 0;
 		block-size: auto;
-		padding: .125rem .5rem;
+		padding: .0625rem .5rem;
 		border-radius: 999px;
-		font-size: .7rem;
+		font-size: .6875rem;
 		font-weight: 600;
-		line-height: 1.5;
+		line-height: 1.6;
 	}
 
 	.footer {
@@ -391,7 +468,7 @@ $card-radius: 14px;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: .375rem .625rem;
+		gap: .375rem .5rem;
 		color: var(--grey-500);
 		font-size: .75rem;
 
@@ -409,50 +486,84 @@ $card-radius: 14px;
 			block-size: auto;
 		}
 
+		// Priority as coloured text, no chip: the due date is the one chip on the card.
 		.priority-label {
 			font-size: .75rem;
-			padding: .125rem .5rem;
-			border-radius: 6px;
-			background: var(--grey-100);
+			font-weight: 600;
+			padding: 0;
+			background: transparent;
 
 			.icon {
 				block-size: 1rem;
-				padding: 0 .25rem 0 0;
+				padding: 0 .2rem 0 0;
 				margin-block-start: 0;
 			}
 		}
 	}
 
-	// Due date as a small chip with its calendar icon; it turns warm when the task is late.
+	// A card with no dates, icons or people has nothing for the footer to say, so the row goes away
+	// instead of leaving an empty band under the title.
+	.footer:not(:has(> :not(.footer__spacer))) {
+		display: none;
+	}
+
+	.footer__spacer {
+		flex: 1 1 0;
+		min-inline-size: 0;
+	}
+
 	.due-date {
 		display: inline-flex;
 		align-items: center;
 		gap: .3rem;
 		padding: .125rem .5rem;
 		border-radius: 6px;
-		background: var(--grey-100);
-		color: var(--grey-700);
-		font-weight: 500;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
 	}
 
-	&[data-is-overdue] .due-date {
+	.due-date--later {
+		background: hsla(var(--grey-500-hsl), .12);
+		color: var(--grey-700);
+	}
+
+	.due-date--soon {
+		background: hsla(var(--warning-h), var(--warning-s), var(--warning-l), .2);
+		color: hsl(var(--warning-h), 100%, 26%);
+
+		:root.dark & {
+			color: hsl(var(--warning-h), 100%, 70%);
+		}
+	}
+
+	.due-date--overdue {
 		background: hsla(var(--danger-h), var(--danger-s), var(--danger-l), .12);
 		color: var(--danger-text);
 	}
 
 	.task-id {
+		flex: none;
+		margin-inline-start: auto;
+		padding-block-start: .1875rem;
+		color: var(--grey-500);
+		font-size: .6875rem;
 		font-variant-numeric: tabular-nums;
 	}
 
 	.project-title {
 		color: var(--grey-500);
 		font-size: .75rem;
-		font-weight: 500;
+		font-weight: 600;
 	}
 
 	.kanban-card__assignees {
-		margin-inline-start: auto;
 		display: flex;
+
+		// AssigneeList prints usernames on phones; on a card the avatar is enough and the name
+		// would push the row onto a second line.
+		:deep(.user .username) {
+			display: none;
+		}
 
 		:deep(.user) {
 			display: inline;
@@ -461,6 +572,28 @@ $card-radius: 14px;
 			img {
 				margin: 0;
 			}
+		}
+	}
+
+	// Finished cards step back: filled tick, muted struck-through title, faded metadata.
+	&.is-done {
+		.kanban-card__check {
+			background: var(--success);
+			border-color: var(--success);
+			color: hsl(215, 27.9%, 16.9%);
+		}
+
+		.kanban-card__title {
+			color: var(--grey-500);
+			text-decoration: line-through;
+			text-decoration-color: hsla(var(--grey-500-hsl), .6);
+		}
+
+		.kanban-card__labels,
+		.task-progress,
+		.footer,
+		.kanban-card__cover {
+			opacity: .6;
 		}
 	}
 
@@ -475,14 +608,21 @@ $card-radius: 14px;
 	&.has-custom-background-color {
 		color: #000000; // pure black, not grey-800: guarantees 4.5:1 at the luminance flip point
 
-		.due-date,
-		.footer .priority-label {
+		.kanban-card__title {
+			color: inherit;
+		}
+
+		.kanban-card__check {
+			border-color: currentColor;
+		}
+
+		.due-date {
 			background: hsla(0, 0%, 100%, .55);
 			color: inherit;
 		}
 
 		// beat component-level color: var(--grey-500) so secondary text tracks the guaranteed main text color
-		.footer, .project-title {
+		.footer, .project-title, .task-id {
 			color: inherit;
 		}
 
@@ -496,8 +636,15 @@ $card-radius: 14px;
 		--white: hsla(var(--white-h), var(--white-s), var(--white-l), var(--white-a)) !important;
 		color: var(--white);
 
-		.due-date,
-		.footer .priority-label {
+		.kanban-card__title {
+			color: inherit;
+		}
+
+		.kanban-card__check {
+			border-color: currentColor;
+		}
+
+		.due-date {
 			background: hsl(215, 27.9%, 16.9%); // grey-800
 			color: var(--white);
 		}
@@ -509,7 +656,7 @@ $card-radius: 14px;
 		}
 
 		// beat component-level color: var(--grey-500) so secondary text tracks the guaranteed main text color
-		.footer, .project-title {
+		.footer, .project-title, .task-id {
 			color: inherit;
 		}
 
@@ -526,14 +673,17 @@ $card-radius: 14px;
 	}
 }
 
-// Sits inline before the title, so it is shrunk to a tag rather than a block.
-.kanban-card__done {
+// ProgressBar moves itself to the end (order: 1) on phones and grows like a row item elsewhere;
+// on a card it stays a slim full-width bar right under the labels.
+.task .task-progress {
+	// Progress is about this card moving forward, so it takes the accent rather than grey.
+	--progress-value-background-color: var(--primary);
+	// The default track is a fixed light grey, which glares on dark cards.
+	--progress-bar-background-color: hsla(var(--grey-500-hsl), .2);
+	order: 0;
 	flex: none;
-	font-size: .7rem;
-}
-
-.task-progress {
 	margin: 0;
+	min-inline-size: 0;
 	inline-size: 100%;
 	block-size: 4px;
 	border-radius: 4px;

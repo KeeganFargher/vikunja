@@ -633,7 +633,9 @@
       "collapse": "Collapse this bucket",
       "bucketLimitReached": "You have reached the bucket limit. Remove tasks or increase the limit to add new tasks.",
       "bucketLimitReachedShort": "Limit reached",
-      "bucketOptions": "Bucket options"
+      "bucketOptions": "Bucket options",
+      "emptyBucket": "Nothing here yet",
+      "columnNav": "Columns"
     },
     "pseudo": {
       "favorites": {

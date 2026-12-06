@@ -18,36 +18,37 @@ withDefaults(defineProps<{
 </script>
 
 <style lang="scss" scoped>
+// A quiet segmented control: a light track with the active view raised on a white chip.
+// The old version floated a shadowed box with a solid blue pill, which outshouted the page title.
 .switch-view {
-	background: var(--white);
+	background: hsla(var(--grey-500-hsl), .12);
 	display: inline-flex;
-	border-radius: $radius;
-	font-size: .75rem;
-	box-shadow: var(--shadow-sm);
-	padding: .5rem;
+	gap: 2px;
+	border-radius: 10px;
+	font-size: .8125rem;
+	padding: 3px;
+	max-inline-size: 100%;
 }
 
 ::v-slotted(.switch-view-button) {
-	padding: .25rem .5rem;
+	padding: .3rem .75rem;
 	display: block;
 	white-space: nowrap;
-	border-radius: $radius;
-	transition: all 100ms;
-
-	&:not(:last-child) {
-		margin-inline-end: .5rem;
-	}
+	border-radius: 8px;
+	color: var(--grey-600);
+	font-weight: 500;
+	transition: background-color 100ms, color 100ms;
 
 	&:hover {
-		color: var(--switch-view-color);
-		background: var(--switch-view-active-background);
+		color: var(--text-strong);
+		background: hsla(var(--grey-500-hsl), .1);
 	}
 
 	&.is-active {
-		color: var(--switch-view-color);
-		background: var(--switch-view-active-background);
-		font-weight: bold;
-		box-shadow: var(--shadow-xs);
+		color: var(--text-strong);
+		background: var(--white);
+		font-weight: 600;
+		box-shadow: 0 1px 2px hsla(var(--grey-500-hsl), .25);
 	}
 }
 </style>

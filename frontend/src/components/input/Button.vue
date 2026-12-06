@@ -89,9 +89,9 @@ const showLoading = useDelayedLoading(() => props.loading)
 	// Custom styles
 	transition: all $transition;
 	border: 0;
-	text-transform: uppercase;
-	font-size: 0.85rem;
-	font-weight: bold;
+	// Sentence case reads calmer than shouted labels, and matches the rest of the redesigned UI.
+	font-size: 0.875rem;
+	font-weight: 600;
 	block-size: auto;
 	min-block-size: $button-height;
 	box-shadow: var(--shadow-sm);

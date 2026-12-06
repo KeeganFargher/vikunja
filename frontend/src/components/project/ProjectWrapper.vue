@@ -191,9 +191,11 @@ function getViewRoute(view: ProjectView) {
 	align-items: center;	
 	gap: 1rem;
 	
+	// One row on phones too: stacking the switcher above the filters cost two rows of the screen
+	// before any content. The switcher already falls back to a dropdown when it doesn't fit.
 	@media screen and (max-width: $tablet) {
-		justify-content: center;
-		flex-direction: column;
+		gap: .5rem;
+		margin-block-end: .75rem;
 	}
 }
 
@@ -212,9 +214,11 @@ function getViewRoute(view: ProjectView) {
 	display: inline-flex;
 	align-items: center;
 	gap: .25rem;
-	font-weight: bold;
-	color: var(--switch-view-color);
-	background: var(--switch-view-active-background);
+	font-weight: 600;
+	// Same look as the segmented control it replaces when the buttons don't fit.
+	color: var(--text-strong);
+	background: hsla(var(--grey-500-hsl), .12);
+	padding: .4rem .75rem;
 }
 
 .dropdown-icon {
