@@ -500,10 +500,15 @@ const taskDetailRoutes = computed(() => Object.fromEntries(
 // on every cell made the whole grid shout "click me" at once) and muted secondary columns.
 .table {
 	background: transparent;
-	// .table.has-actions adds a top rule and clips overflow for other tables. Here the card edge
-	// already draws the top, and clipping would stop the pinned title column from sticking.
-	border-block-start: 0;
-	overflow: visible;
+
+	// .table.has-actions (content.scss) adds a top rule and clips overflow for other tables. Here
+	// the card edge already draws the top, and clipping would stop the pinned title column from
+	// sticking. Repeating .has-actions makes this outrank the global rule by specificity instead of
+	// relying on which stylesheet the production bundle happens to load last.
+	&.has-actions {
+		border-block-start: 0;
+		overflow: visible;
+	}
 
 	th,
 	td {

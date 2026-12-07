@@ -141,7 +141,7 @@
 				>
 					<ul class="p-2 tasks">
 						<li
-							v-for="task in group.tasks"
+							v-for="task in visibleTasks(group)"
 							:key="task.id"
 						>
 							<SingleTaskInProject
@@ -152,6 +152,13 @@
 							/>
 						</li>
 					</ul>
+					<BaseButton
+						v-if="visibleTasks(group).length < group.tasks.length"
+						class="upcoming__more"
+						@click="showAllOverdue = true"
+					>
+						{{ $t('task.show.showMore', {count: group.tasks.length - visibleTasks(group).length}) }}
+					</BaseButton>
 				</Card>
 			</section>
 		</div>
@@ -183,6 +190,8 @@ import {useProjects} from '@/composables/useProjects'
 import {useLabels} from '@/composables/useLabels'
 import type {TaskFilterParams} from '@/client/queries/tasks'
 import {useTasks} from '@/composables/useTasks'
+import {useQuery} from '@tanstack/vue-query'
+import {allTasksQuery} from '@/client/queries/tasks'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import type {TaskScope} from '@/client/queries/tasks'
 import {PERMISSIONS} from '@/constants/permissions'
@@ -218,18 +227,29 @@ const router = useRouter()
 const {t, locale} = useI18n({useScope: 'global'})
 const {now} = useGlobalNow()
 
+const showAll = computed(() => typeof props.dateFrom === 'undefined' || typeof props.dateTo === 'undefined')
+
 const taskScope = ref<TaskScope | null>(null)
-const taskQuery = useTasks(
+const canLoad = computed(() => authStore.authenticated && taskScope.value !== null)
+
+// Home shows one page of current tasks. Upcoming loads every page: it is sorted oldest-due first,
+// so with overdue tasks shown, a backlog of 50+ late tasks filled the single page and Today and the
+// days after it never arrived. Its result is bounded by the range end, so fetching it all is fine.
+const pageQuery = useTasks(
 	() => taskScope.value ?? {},
-	{enabled: () => authStore.authenticated && taskScope.value !== null},
+	{enabled: () => canLoad.value && showAll.value},
 )
-const tasks = taskQuery.tasks
+const allQuery = useQuery(computed(() => ({
+	...allTasksQuery(taskScope.value ?? {}),
+	enabled: canLoad.value && !showAll.value,
+})))
+const tasks = computed<TaskResponse[]>(() => showAll.value
+	? pageQuery.tasks.value
+	: (allQuery.data.value ?? []))
 const showNothingToDo = ref<boolean>(false)
 
 
 setTimeout(() => showNothingToDo.value = true, 100)
-
-const showAll = computed(() => typeof props.dateFrom === 'undefined' || typeof props.dateTo === 'undefined')
 
 const filteredLabels = computed(() => {
 	if (!props.labelIds || props.labelIds.length === 0) {
@@ -260,8 +280,14 @@ const rangeLabel = computed(() => {
 	if (typeof preset !== 'undefined') {
 		return t(`input.datepickerRange.ranges.${preset}`)
 	}
+	const dayMonth = new Intl.DateTimeFormat(locale.value, {day: 'numeric', month: 'short'})
+	// Two real dates use the locale's own compact range ("Dec 9 – 16", "9–16 Dec"), short enough
+	// to keep all three chips on one row on a phone.
+	if (props.dateFrom instanceof Date && props.dateTo instanceof Date) {
+		return dayMonth.formatRange(props.dateFrom, props.dateTo)
+	}
 	const side = (value: Date | string | undefined) => value instanceof Date
-		? value.toLocaleDateString(locale.value, {day: 'numeric', month: 'short'})
+		? dayMonth.format(value)
 		: String(value)
 	return t('input.datepickerRange.fromto', {from: side(props.dateFrom), to: side(props.dateTo)})
 })
@@ -306,12 +332,27 @@ const taskGroups = computed<TaskGroup[]>(() => {
 		}
 	}
 
+	// Most recently missed first: those are the ones still worth doing, and the preview below shows
+	// the top of the pile rather than chores from months ago.
+	groups.get('overdue')?.tasks.reverse()
+
 	const result = [...groups.values()]
 	if (undated.length > 0) {
 		result.push({key: 'nodate', kind: 'nodate', label: t('task.show.noDueDate'), tasks: undated})
 	}
 	return result
 })
+
+// A long backlog of late tasks would push Today off the first screen, so Overdue shows a few and
+// a button reveals the rest.
+const OVERDUE_PREVIEW = 5
+const showAllOverdue = ref(false)
+
+function visibleTasks(group: TaskGroup): TaskResponse[] {
+	return group.kind === 'overdue' && !showAllOverdue.value
+		? group.tasks.slice(0, OVERDUE_PREVIEW)
+		: group.tasks
+}
 
 function dayLabel(day: Date, startOfToday: Date, startOfTomorrow: Date): string {
 	if (day.getTime() === startOfToday.getTime()) {
@@ -325,7 +366,7 @@ function dayLabel(day: Date, startOfToday: Date, startOfTomorrow: Date): string 
 
 const hasTasks = computed(() => tasks.value && tasks.value.length > 0)
 const userAuthenticated = computed(() => authStore.authenticated)
-const loading = taskQuery.isFetching
+const loading = computed(() => showAll.value ? pageQuery.isFetching.value : allQuery.isFetching.value)
 const showLoading = useDelayedLoading(loading)
 const filterIdUsedOnOverview = computed(() => authStore.settings?.frontend_settings?.filter_id_used_on_overview)
 
@@ -391,15 +432,15 @@ async function loadPendingTasks(from: Date|string|undefined, to: Date|string|und
 	}
 
 	if (!showAll.value) {
+		const rangeStart = from instanceof Date ? from.toISOString() : from
+		const rangeEnd = to instanceof Date ? to.toISOString() : to
 
-		params.filter += ` && due_date < '${to instanceof Date ? to.toISOString() : to}'`
-
-		// NOTE: Ideally we could also show tasks with a start or end date in the specified range, but the api
-		//       is not capable (yet) of combining multiple filters with 'and' and 'or'.
-
-		if (!props.showOverdue) {
-			params.filter += ` && due_date > '${from instanceof Date ? from.toISOString() : from}'`
-		}
+		// Overdue means due before now, not "drop the range start": a range that begins next week
+		// with overdue shown must not pull in the rest of this week as well. The API accepts || and
+		// parentheses, so the range keeps its lower bound and late tasks are OR-ed in.
+		params.filter += props.showOverdue
+			? ` && due_date < '${rangeEnd}' && (due_date > '${rangeStart}' || due_date < 'now')`
+			: ` && due_date < '${rangeEnd}' && due_date > '${rangeStart}'`
 	}
 
 	// Add label filtering
@@ -417,9 +458,9 @@ async function loadPendingTasks(from: Date|string|undefined, to: Date|string|und
 	taskScope.value = {project: projectId, params: {...params, filter_timezone: authStore.settings.timezone}}
 }
 
-watch(taskQuery.data, data => { if (data) emit('tasksLoaded', true) })
+watch([pageQuery.data, allQuery.data], ([page, all]) => { if (page || all) emit('tasksLoaded', true) })
 
-function updateTasks() { return taskQuery.refetch() }
+function updateTasks() { return showAll.value ? pageQuery.refetch() : allQuery.refetch() }
 
 // Keep sidebar setting changes from reloading tasks.
 watch(
@@ -562,6 +603,21 @@ watchEffect(() => setTitle(pageTitle.value))
 	.upcoming__group-count {
 		background: hsla(var(--danger-h), var(--danger-s), var(--danger-l), .14);
 		color: var(--danger-text);
+	}
+}
+
+.upcoming__more {
+	display: block;
+	inline-size: 100%;
+	padding: .75rem 1rem;
+	border-block-start: 1px solid hsla(var(--grey-500-hsl), .12);
+	color: var(--primary);
+	font-size: .875rem;
+	font-weight: 600;
+	text-align: start;
+
+	&:hover {
+		background: hsla(var(--grey-500-hsl), .06);
 	}
 }
 

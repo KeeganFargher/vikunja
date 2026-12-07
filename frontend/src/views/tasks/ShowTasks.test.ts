@@ -76,7 +76,7 @@ describe('Upcoming filters', () => {
 		await wrapper.setProps({showOverdue: true})
 		await flushPromises()
 		expect(sdk.tasksList).toHaveBeenCalledTimes(2)
-		expect(lastQuery().filter).toBe("done = false && due_date < 'now/d+1d'")
+		expect(lastQuery().filter).toBe("done = false && due_date < 'now/d+1d' && (due_date > 'now/d' || due_date < 'now')")
 
 		await wrapper.setProps({showOverdue: false})
 		await flushPromises()

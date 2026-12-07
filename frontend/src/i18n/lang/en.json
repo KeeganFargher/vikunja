@@ -1129,6 +1129,7 @@
       "titleCurrent": "Current Tasks",
       "noDates": "Show tasks without date",
       "noDueDate": "No due date",
+      "showMore": "Show {count} more",
       "select": "Select a date range",
       "noTasks": "Nothing to do — Have a nice day!",
       "filterByLabel": "Filtering by label {label}",
