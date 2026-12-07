@@ -156,7 +156,7 @@ import Labels from '@/components/tasks/partials/Labels.vue'
 import ChecklistSummary from './ChecklistSummary.vue'
 import CommentCount from './CommentCount.vue'
 
-import {getHexColor, getTaskIdentifier} from '@/helpers/task'
+import {getHexColor, getTaskIdentifier, hasDueDate as taskHasDueDate, isTaskOverdue} from '@/helpers/task'
 import type {Task as ITask} from '@/client/generated'
 import type {TaskResponse} from '@/client/queries/tasks'
 import {canPreviewImage} from '@/helpers/attachmentPreview'
@@ -204,14 +204,9 @@ const projectTitle = computed(() => {
 const showTaskPosition = computed(() => window.DEBUG_TASK_POSITION)
 
 const {now} = useGlobalNow()
-const isOverdue = computed(() => (
-	!props.task.done &&
-	props.task.due_date !== null &&
-	new Date(props.task.due_date ?? 0).getTime() > 0 &&
-	new Date(props.task.due_date ?? 0).getTime() <= now.value.getTime()
-))
+const isOverdue = computed(() => isTaskOverdue(props.task, now.value))
 
-const hasDueDate = computed(() => new Date(props.task.due_date ?? 0).getTime() > 0)
+const hasDueDate = computed(() => taskHasDueDate(props.task.due_date))
 
 // The due chip carries the card's urgency: late is red, due within a day is amber, the rest stays
 // neutral so the warm colours keep meaning something. A done task is never urgent.

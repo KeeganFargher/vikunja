@@ -219,7 +219,7 @@ const subtaskTreeKey: InjectionKey<{expandedTaskIds: Set<number>, depth: number}
 import {ref, watch, onMounted, onBeforeUnmount, computed, inject, provide} from 'vue'
 import {useI18n} from 'vue-i18n'
 
-import {getHexColor} from '@/helpers/task'
+import {getHexColor, isTaskOverdue} from '@/helpers/task'
 import type {Task as ITask} from '@/client/generated'
 
 import PriorityLabel from '@/components/tasks/partials/PriorityLabel.vue'
@@ -343,12 +343,7 @@ onMounted(updateDueDate)
 watch(() => task.value.due_date, updateDueDate)
 
 const {now} = useGlobalNow()
-const isOverdue = computed(() => (
-	!task.value.done &&
-	task.value.due_date !== null &&
-	new Date(task.value.due_date ?? 0).getTime() > 0 &&
-	new Date(task.value.due_date ?? 0).getTime() <= now.value.getTime()
-))
+const isOverdue = computed(() => isTaskOverdue(task.value, now.value))
 
 let oldTask: ITask
 

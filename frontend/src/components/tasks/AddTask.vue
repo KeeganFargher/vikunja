@@ -337,6 +337,22 @@ defineExpose({
 	resize: none;
 }
 
+// Input and button as one matched pair wherever a task can be added (Home, List, Table): same height
+// and corners, no floating shadow on the button. Scoped under .task-add so it outranks the
+// button's own radius and shadow.
+.task-add {
+	.add-task-textarea {
+		min-block-size: 2.75rem;
+		border-radius: 12px;
+	}
+
+	.add-task-button {
+		min-inline-size: 2.75rem;
+		border-radius: 12px;
+		box-shadow: none;
+	}
+}
+
 // Adding this class when the textarea has no text prevents the textarea from wrapping the placeholder.
 .textarea-empty {
 	white-space: nowrap;

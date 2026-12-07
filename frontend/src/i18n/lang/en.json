@@ -1128,8 +1128,7 @@
     "show": {
       "titleCurrent": "Current Tasks",
       "noDates": "Show tasks without date",
-      "overdue": "Show overdue tasks",
-      "fromuntil": "Tasks from {from} until {until}",
+      "noDueDate": "No due date",
       "select": "Select a date range",
       "noTasks": "Nothing to do — Have a nice day!",
       "filterByLabel": "Filtering by label {label}",

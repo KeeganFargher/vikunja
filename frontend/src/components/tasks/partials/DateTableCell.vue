@@ -1,5 +1,8 @@
 <template>
-	<td v-tooltip="!dateIsValid(date) ? '' : formatDateLong(date)">
+	<td
+		v-tooltip="!dateIsValid(date) ? '' : formatDateLong(date)"
+		class="date-table-cell"
+	>
 		<time :datetime="date ? formatISO(date) : undefined">
 			{{ !dateIsValid(date) ? '-' : formatDisplayDate(date) }}
 		</time>

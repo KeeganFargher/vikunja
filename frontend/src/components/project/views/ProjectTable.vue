@@ -128,6 +128,7 @@
 									</th>
 									<th
 										v-if="activeColumns.title"
+										class="table-view__title"
 										:aria-sort="ariaSort('title')"
 									>
 										{{ $t('task.attributes.title') }}
@@ -243,8 +244,12 @@
 								<tr
 									v-for="t in tasks"
 									:key="t.id"
+									:class="{'is-done': t.done}"
 								>
-									<td v-if="activeColumns.index">
+									<td
+										v-if="activeColumns.index"
+										class="table-view__index"
+									>
 										<RouterLink :to="taskDetailRoutes[t.id]">
 											{{ getTaskIdentifier(t) }}
 										</RouterLink>
@@ -255,7 +260,10 @@
 											variant="small"
 										/>
 									</td>
-									<td v-if="activeColumns.project">
+									<td
+										v-if="activeColumns.project"
+										class="table-view__project"
+									>
 										<RouterLink
 											v-if="projectList.projects[t.project_id]"
 											:to="{ name: 'project.index', params: { projectId: t.project_id } }"
@@ -263,7 +271,10 @@
 											{{ projectList.projects[t.project_id].title }}
 										</RouterLink>
 									</td>
-									<td v-if="activeColumns.title">
+									<td
+										v-if="activeColumns.title"
+										class="table-view__title"
+									>
 										<TaskGlanceTooltip :task="t">
 											<RouterLink :to="taskDetailRoutes[t.id]">
 												{{ t.title }}
@@ -276,7 +287,10 @@
 											:show-all="true"
 										/>
 									</td>
-									<td v-if="activeColumns.labels">
+									<td
+										v-if="activeColumns.labels"
+										class="table-view__labels"
+									>
 										<Labels :labels="t.labels" />
 									</td>
 									<td v-if="activeColumns.assignees">
@@ -291,6 +305,7 @@
 									<DateTableCell
 										v-if="activeColumns.dueDate"
 										:date="t.due_date"
+										:class="{'is-overdue': isTaskOverdue(t, now)}"
 									/>
 									<td v-if="activeColumns.commentCount">
 										<CommentCount :task="t" />
@@ -304,7 +319,16 @@
 										:date="t.end_date"
 									/>
 									<td v-if="activeColumns.percentDone">
-										{{ t.percent_done * 100 }}%
+										<span class="table-view__percent">
+											<span
+												class="table-view__percent-bar"
+												aria-hidden="true"
+											>
+												<span :style="{inlineSize: `${Math.round(t.percent_done * 100)}%`}" />
+											</span>
+											<!-- Rounded because percent_done * 100 is float maths: 0.29 shows as 28.999999999999996. -->
+											{{ Math.round(t.percent_done * 100) }}%
+										</span>
 									</td>
 									<DateTableCell
 										v-if="activeColumns.doneAt"
@@ -372,7 +396,8 @@ import type {TaskResponse} from '@/client/queries/tasks'
 import {useTableSort} from '@/composables/useTableSort'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
-import {getTaskIdentifier} from '@/helpers/task'
+import {getTaskIdentifier, isTaskOverdue} from '@/helpers/task'
+import {useGlobalNow} from '@/composables/useGlobalNow'
 import { camelCase } from 'change-case'
 import {isSavedFilterProject} from '@/client/queries/projects'
 import {useProjects} from '@/composables/useProjects'
@@ -387,6 +412,7 @@ const props = defineProps<{
 
 const projectList = useProjects()
 const {currentProject: project} = useCurrentProject()
+const {now} = useGlobalNow()
 
 const canWrite = computed(() => typeof project.value?.max_permission === 'number' &&
 	project.value.max_permission > Permissions.READ &&
@@ -470,13 +496,75 @@ const taskDetailRoutes = computed(() => Object.fromEntries(
 </script>
 
 <style lang="scss" scoped>
+// A calm, scannable table: quiet uppercase headers, hairline rows, titles in text colour (link blue
+// on every cell made the whole grid shout "click me" at once) and muted secondary columns.
 .table {
 	background: transparent;
-	overflow-x: auto;
-	overflow-y: hidden;
+	// .table.has-actions adds a top rule and clips overflow for other tables. Here the card edge
+	// already draws the top, and clipping would stop the pinned title column from sticking.
+	border-block-start: 0;
+	overflow: visible;
 
-	th {
+	th,
+	td {
+		padding: .625rem .75rem;
+		border-color: hsla(var(--grey-500-hsl), .14);
+		border-width: 0 0 1px;
+		vertical-align: middle;
+	}
+
+	// Everything but the title stays on one line. On a phone the table scrolls sideways rather than
+	// squeezing dates and labels into towers of one word per line.
+	td:not(.table-view__title) {
 		white-space: nowrap;
+	}
+
+	thead th {
+		color: var(--grey-500);
+		font-size: .6875rem;
+		font-weight: 700;
+		letter-spacing: .06em;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	// The current sort column reads darker so it is clear what the order is.
+	thead th[aria-sort] {
+		color: var(--text-strong);
+
+		:deep(.sort__icon) {
+			color: var(--primary);
+		}
+	}
+
+	// Sort toggles were bare 12px icons; give them a real hit area.
+	thead th > .base-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		inline-size: 1.75rem;
+		block-size: 1.75rem;
+		margin-inline-start: .125rem;
+		border-radius: 6px;
+		vertical-align: middle;
+
+		@media (pointer: coarse) {
+			inline-size: 2.25rem;
+			block-size: 2.25rem;
+		}
+
+		&:hover {
+			background: hsla(var(--grey-500-hsl), .12);
+		}
+	}
+
+	// Hover lives on the cells, not the row, so the sticky title cell can stay opaque while it does.
+	&.is-hoverable tbody tr:not(.is-selected):hover {
+		background: transparent;
+	}
+
+	&.is-hoverable tbody tr:hover > td {
+		background: color-mix(in srgb, var(--grey-500) 6%, var(--white));
 	}
 
 	.user {
@@ -484,18 +572,118 @@ const taskDetailRoutes = computed(() => Object.fromEntries(
 	}
 }
 
-.table-view__add-task {
-	padding: 1rem;
+.table-view__index a {
+	color: var(--grey-500);
+	font-size: .8125rem;
+	font-variant-numeric: tabular-nums;
 }
 
+.table-view__labels {
+	// Without a floor the cell shrinks to one label wide and five labels stack into a tower.
+	min-inline-size: 10rem;
+}
+
+.table-view__project a {
+	color: var(--grey-600);
+}
+
+.table-view__title {
+	min-inline-size: 14rem;
+	max-inline-size: 32rem;
+	// A pasted URL as a title must wrap, not stretch the column across the screen.
+	overflow-wrap: anywhere;
+
+	a {
+		color: var(--text-strong);
+		font-weight: 500;
+
+		&:hover {
+			color: var(--primary);
+		}
+	}
+}
+
+.is-done .table-view__title a {
+	color: var(--grey-500);
+}
+
+td.date-table-cell {
+	color: var(--grey-600);
+	font-size: .875rem;
+}
+
+td.date-table-cell.is-overdue {
+	color: var(--danger-text);
+	font-weight: 600;
+}
+
+.table-view__percent {
+	display: inline-flex;
+	align-items: center;
+	gap: .5rem;
+	color: var(--grey-600);
+	font-size: .8125rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.table-view__percent-bar {
+	inline-size: 3rem;
+	block-size: 4px;
+	border-radius: 999px;
+	background: hsla(var(--grey-500-hsl), .18);
+	overflow: hidden;
+
+	> span {
+		display: block;
+		block-size: 100%;
+		border-radius: inherit;
+		background: var(--primary);
+	}
+}
+
+// On a phone the title column pins to the left edge while the rest scrolls under it, so you never
+// lose track of which task a date or label belongs to. It needs the card colour to cover what
+// slides beneath it.
+@media screen and (max-width: $tablet) {
+	.table th,
+	.table td {
+		padding-inline: .5rem;
+	}
+
+	.table-view__title {
+		position: sticky;
+		inset-inline-start: 0;
+		z-index: 1;
+		min-inline-size: 12rem;
+		max-inline-size: 15rem;
+		background: var(--white);
+		// A hairline on the pinned edge, so the columns sliding under it read as going behind it.
+		box-shadow: inset -1px 0 0 hsla(var(--grey-500-hsl), .14);
+	}
+}
+
+.table-view__add-task {
+	padding: .75rem .75rem .25rem;
+}
+
+// Sixteen columns in one long list was a scroll; two columns fits them on one screen.
 .columns-filter {
 	margin: 0;
 
 	:deep(.card-content .content) {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(8.5rem, 1fr));
+		gap: .125rem 1rem;
 	}
 
+	// Finger-sized rows on touch screens; the 24px rows were easy to miss.
+	@media (pointer: coarse) {
+		:deep(.card-content .content > *) {
+			display: flex;
+			align-items: center;
+			min-block-size: 2.5rem;
+		}
+	}
 }
 
 .link-share-view .card {

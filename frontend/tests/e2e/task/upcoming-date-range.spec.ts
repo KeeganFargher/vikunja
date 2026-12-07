@@ -9,11 +9,13 @@ function dateKey(date: Date) {
 
 async function pickPreset(page: Page, name: string) {
 	const popup = page.locator('.datepicker-with-range-container .popup')
-	const trigger = page.getByRole('button', {name: 'Select a date range'})
+	// The range button shows the current range, so it is found by its class, and picking a preset
+	// shows up as that preset's name on it.
+	const trigger = page.locator('.upcoming__range')
 
 	await trigger.click()
 	await popup.locator('.selections').getByRole('button', {name, exact: true}).click()
-	await expect(page).toHaveTitle(`${name} | Vikunja`)
+	await expect(trigger).toContainText(name)
 	if (!await popup.isVisible()) {
 		await trigger.click()
 	}

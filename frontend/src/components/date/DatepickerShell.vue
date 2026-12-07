@@ -22,7 +22,10 @@
 					class="datepicker-with-range"
 					:class="{'is-open': isOpen}"
 				>
-					<div class="selections">
+					<div
+						ref="selectionsEl"
+						class="selections"
+					>
 						<BaseButton
 							v-for="selection in selections"
 							:key="selection.key"
@@ -62,7 +65,7 @@
 </template>
 
 <script lang="ts" setup>
-import {ref} from 'vue'
+import {nextTick, ref, watch} from 'vue'
 
 import Popup from '@/components/misc/Popup.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -75,7 +78,7 @@ interface DatepickerSelection {
 	onSelect: () => void
 }
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
 	selections: DatepickerSelection[]
 	sheetTitle: string
 	open?: boolean
@@ -98,6 +101,27 @@ defineSlots<{
 const container = ref<HTMLElement | null>(null)
 
 const showHowItWorks = ref(false)
+
+// On a phone the presets are one sideways-scrolling row, so the selected one ("Next 7 Days") can sit
+// off-screen and the sheet looks like nothing is chosen. Centre it when the picker opens. Only the
+// row scrolls, never the page; on desktop the presets are a column and this changes nothing.
+const selectionsEl = ref<HTMLElement | null>(null)
+watch(() => props.open, async isOpen => {
+	if (!isOpen) {
+		return
+	}
+	await nextTick()
+	const row = selectionsEl.value
+	const active = row?.querySelector<HTMLElement>('.is-active')
+	if (!row || !active) {
+		return
+	}
+	// Measured from the row's box rather than offsetLeft, which counts from whichever ancestor is
+	// positioned and so depends on the sheet's markup.
+	const rowBox = row.getBoundingClientRect()
+	const activeBox = active.getBoundingClientRect()
+	row.scrollLeft += activeBox.left - rowBox.left - (rowBox.width - activeBox.width) / 2
+})
 </script>
 
 <style lang="scss" scoped>

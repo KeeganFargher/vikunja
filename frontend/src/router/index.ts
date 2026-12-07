@@ -5,7 +5,7 @@ import {getSensitiveParam} from '@/helpers/sensitiveQueryParams'
 
 import {getProjectViewId} from '@/helpers/projectView'
 import {parseDateOrString} from '@/helpers/time/parseDateOrString'
-import {getNextWeekDate} from '@/helpers/time/getNextWeekDate'
+import {DATE_RANGES} from '@/components/date/dateRanges'
 import {LINK_SHARE_HASH_PREFIX} from '@/constants/linkShareHash'
 import {REDIRECT_HASH_PREFIX} from '@/constants/redirectHash'
 import {AUTH_ROUTE_NAMES} from '@/constants/authRouteNames'
@@ -241,11 +241,15 @@ const router = createRouter({
 			path: '/tasks/by/upcoming',
 			name: 'tasks.range',
 			component: UpcomingTasks,
+			// Defaults to the "Next 7 Days" preset as date math rather than two fixed Dates, so the
+			// picker names it and its From/To fields read "now" / "now+7d" instead of raw timestamps.
+			// Overdue tasks show unless switched off: an Upcoming list that drops a task the moment it
+			// is late hides exactly the work that most needs doing.
 			props: route => ({
-				dateFrom: parseDateOrString(route.query.from as string, new Date()),
-				dateTo: parseDateOrString(route.query.to as string, getNextWeekDate()),
+				dateFrom: parseDateOrString(route.query.from as string, DATE_RANGES.next7Days[0]),
+				dateTo: parseDateOrString(route.query.to as string, DATE_RANGES.next7Days[1]),
 				showNulls: route.query.showNulls === 'true',
-				showOverdue: route.query.showOverdue === 'true',
+				showOverdue: route.query.showOverdue !== 'false',
 			}),
 		},
 		{

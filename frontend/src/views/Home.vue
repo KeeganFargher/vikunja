@@ -178,19 +178,9 @@ function handleClearLabelFilter() {
 	}
 }
 
-// Input and button as one matched pair: same height and corners, no floating shadow on the button.
-.home__add-task {
-	:deep(.add-task-textarea) {
-		min-block-size: 2.75rem;
-		border-radius: 12px;
-		box-shadow: var(--surface-shadow-flat);
-	}
-
-	:deep(.add-task-button) {
-		min-inline-size: 2.75rem;
-		border-radius: 12px;
-		box-shadow: none;
-	}
+// On Home the input sits straight on the page, not inside a card, so it needs its own surface edge.
+.home__add-task :deep(.add-task-textarea) {
+	box-shadow: var(--surface-shadow-flat);
 }
 
 .home__section {

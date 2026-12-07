@@ -178,3 +178,16 @@ export function buildQuickAddTask(
 		reminders: buildDefaultRemindersForQuickAdd(defaults, dueDate),
 	})
 }
+
+// The API sends "no due date" as null or as the zero time (0001-01-01), which is before the epoch,
+// so anything at or before 1970 counts as unset.
+export function hasDueDate(dueDate: string | null | undefined): dueDate is string {
+	return typeof dueDate === 'string' && new Date(dueDate).getTime() > 0
+}
+
+// One definition of "overdue" for cards, list rows, the table and Upcoming: an open task whose due
+// time has passed. A done task is never overdue, whatever its date. `done` is optional because the
+// generated Task type marks it so; the API omits it for open tasks, so missing means open.
+export function isTaskOverdue(task: {done?: boolean, due_date?: string | null}, now: Date): boolean {
+	return !task.done && hasDueDate(task.due_date) && new Date(task.due_date).getTime() <= now.getTime()
+}

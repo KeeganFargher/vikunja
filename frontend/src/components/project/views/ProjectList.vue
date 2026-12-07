@@ -378,17 +378,6 @@ onBeforeUnmount(() => {
 
 .list-view__add-task {
 	padding: .75rem .75rem .25rem;
-
-	:deep(.add-task-textarea) {
-		min-block-size: 2.75rem;
-		border-radius: 12px;
-	}
-
-	:deep(.add-task-button) {
-		min-inline-size: 2.75rem;
-		border-radius: 12px;
-		box-shadow: none;
-	}
 }
 
 .link-share-view .card {
