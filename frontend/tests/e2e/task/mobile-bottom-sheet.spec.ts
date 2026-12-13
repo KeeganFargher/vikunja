@@ -27,12 +27,12 @@ async function openDueDateSheet(page: Page) {
 
 	await page.goto(`/tasks/${TASK_ID}`)
 
-	const setDueDateButton = page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Due Date'})
+	const setDueDateButton = page.locator('.task-view .property-add__chip').filter({hasText: 'Due Date'})
 	await expect(setDueDateButton).toBeVisible({timeout: 10000})
 	expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true)
 	await setDueDateButton.click()
 
-	const datepickerShow = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker .show')
+	const datepickerShow = page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker .show')
 	await expect(datepickerShow).toBeVisible()
 
 	const panel = page.locator('.bottom-sheet__panel')

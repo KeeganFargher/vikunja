@@ -1,6 +1,9 @@
 <template>
 	<template v-if="kanbanView">
-		<span class="has-text-grey-light"> &gt; </span>
+		<span
+			class="bucket-select__separator"
+			aria-hidden="true"
+		>/</span>
 		<template v-if="canWrite">
 			<Dropdown>
 				<template #trigger="{toggleOpen, open}">
@@ -131,6 +134,12 @@ async function changeBucket(bucket: IBucket) {
 </script>
 
 <style lang="scss" scoped>
+// Matches the project path it continues: a quiet slash, not a ">" that reads as an arrow.
+.bucket-select__separator {
+	color: var(--grey-400);
+	margin-inline: .375rem;
+}
+
 .bucket-name {
 	color: var(--grey-800);
 

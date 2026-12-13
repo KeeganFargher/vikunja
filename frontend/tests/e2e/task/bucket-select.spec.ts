@@ -266,6 +266,6 @@ test.describe('Task Bucket Select', () => {
 		await expect(page.locator('.global-notification')).toContainText('Success')
 
 		// Action buttons should still be visible
-		await expect(page.locator('.task-view .action-buttons .button').filter({hasText: 'Done'})).toBeVisible()
+		await expect(page.locator('.task-view .button--mark-done')).toBeVisible()
 	})
 })

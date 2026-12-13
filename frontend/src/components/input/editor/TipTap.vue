@@ -825,30 +825,31 @@ watch(
 
 <style lang="scss">
 .tiptap__wrapper {
-	// Transparent until focused so the box size never changes and the page stays flat, same pattern as .input.title
+	// Transparent in preview mode so reading a description or comment is plain text on the page.
 	border: 1px solid transparent;
-	border-radius: $radius;
+	border-radius: 12px;
 	transition: border-color $transition;
+
+	// Editing: one soft card holding the toolbar and the text, so where you type is obvious without
+	// the old separate bordered toolbar box floating above an unframed text area.
+	&.tiptap__wrapper-is-editing {
+		background: var(--white);
+		border-color: var(--grey-200);
+		box-shadow: var(--surface-shadow-flat);
+	}
 
 	// The is-editing guard prevents a border flash when focusing checkboxes in preview mode
 	&.tiptap__wrapper-is-editing:focus-within {
 		border-color: var(--primary);
-		
-		.editor-toolbar {
-			border-end-start-radius: 0;
-			border-end-end-radius: 0;
-			border-color: transparent;
-			border-block-end-color: var(--grey-200);
-		}
 	}
 }
 
 .tiptap__editor {
 	&.tiptap__editor-is-edit-enabled {
-		min-block-size: 10rem;
+		min-block-size: 7rem;
 
 		.ProseMirror {
-			padding: .5rem;
+			padding: .625rem .75rem;
 		}
 
 		ul[data-type='taskList'] li > div {

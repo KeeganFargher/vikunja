@@ -481,12 +481,15 @@ onBeforeUnmount(() => {
 // Keeps the focus ring inside the clipped row
 $focus-ring-room: 2px;
 
+// Flat strip at the top of the editor's card (see .tiptap__wrapper-is-editing), divided from the
+// text by a hairline rather than boxed on its own.
 .editor-toolbar {
-	background: var(--white);
-	border: 1px solid var(--grey-200);
+	background: transparent;
+	border: 0;
+	border-block-end: 1px solid var(--grey-200);
 	user-select: none;
-	padding: .5rem;
-	border-radius: $radius;
+	padding: .375rem;
+	border-radius: 0;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: flex-start;
@@ -521,8 +524,7 @@ $focus-ring-room: 2px;
 	position: relative;
 
 	&:hover {
-		background: var(--grey-100);
-		border-color: var(--grey-200);
+		background: hsla(var(--grey-500-hsl), .1);
 	}
 
 	&.is-group-start {

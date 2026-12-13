@@ -1,6 +1,7 @@
 import {test, expect} from '../../support/fixtures'
 import {ProjectFactory} from '../../factories/project'
 import {TaskFactory} from '../../factories/task'
+import {propertyChip} from '../../support/taskDetail'
 
 test.describe('Task recurrence', () => {
 	test.beforeEach(async () => {
@@ -16,7 +17,7 @@ test.describe('Task recurrence', () => {
 		await page.goto(`/tasks/${task.id}`)
 
 		// Reveal the RepeatAfter component (hidden until the user activates it)
-		await page.getByRole('button', {name: 'Set Repeating Interval'}).click()
+		await (await propertyChip(page, 'Repeat')).click()
 
 		const save = page.waitForResponse(r =>
 			new URL(r.url()).pathname.endsWith(`/tasks/${task.id}`) && r.request().method() === 'PATCH',
@@ -43,7 +44,7 @@ test.describe('Task recurrence', () => {
 		const completed = page.waitForResponse(r =>
 			new URL(r.url()).pathname.endsWith(`/tasks/${task.id}`) && r.request().method() === 'PATCH',
 		)
-		await page.locator('.task-view .action-buttons .button').filter({hasText: 'Mark task done!'}).click()
+		await page.locator('.task-view .button--mark-done').click()
 		await completed
 
 		// Fetch fresh state from the API to verify the backend regenerated the task.
@@ -66,7 +67,7 @@ test.describe('Task recurrence', () => {
 		await page.goto(`/tasks/${task.id}`)
 
 		// Reveal the RepeatAfter component (hidden until the user activates it)
-		await page.getByRole('button', {name: 'Set Repeating Interval'}).click()
+		await (await propertyChip(page, 'Repeat')).click()
 
 		await expect(page.locator('#repeatMode')).toBeVisible()
 		// Amount input is visible in the default repeat mode

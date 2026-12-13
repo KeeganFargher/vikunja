@@ -23,6 +23,7 @@ import type {Locator, Page} from '@playwright/test'
 import {readFileSync} from 'fs'
 import {join, dirname} from 'path'
 import {fileURLToPath} from 'url'
+import {propertyChip} from '../../support/taskDetail'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -58,7 +59,7 @@ interface Bucket {
 }
 
 async function addLabelToTaskAndVerify(page: Page, labelTitle: string) {
-	await page.locator('.task-view .action-buttons .button').filter({hasText: 'Add Labels'}).click()
+	await page.locator('.task-view .property-add__chip').filter({hasText: 'Labels'}).click()
 	await page.locator('.task-view .details.labels-list .multiselect input').fill(labelTitle)
 	// Wait for search results to appear before clicking
 	const searchResults = page.locator('.task-view .details.labels-list .multiselect .search-results')
@@ -74,11 +75,11 @@ async function uploadAttachmentAndVerify(page: Page, taskId: number, file = 'tes
 	const uploadAttachmentPromise = page.waitForResponse(response =>
 		response.url().includes(`/api/v2/tasks/${taskId}/attachments`) && response.request().method() === 'POST',
 	)
-	// The "Add Attachments" button triggers openFilePicker() which may open
+	// The "Attachments" chip triggers openFilePicker() which may open
 	// a native file chooser (especially inside a <dialog>). Handle it via the
 	// filechooser event so it doesn't block the test.
 	const fileChooserPromise = page.waitForEvent('filechooser')
-	await page.locator('.task-view .action-buttons .button').filter({hasText: 'Add Attachments'}).click()
+	await (await propertyChip(page, 'Attachments')).click()
 	const fileChooser = await fileChooserPromise
 	await fileChooser.setFiles(file)
 	await uploadAttachmentPromise
@@ -307,12 +308,12 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Mark task done!'}).click()
+			await page.locator('.task-view .button--mark-done').click()
 
 			await expect(page.locator('.task-view .heading .is-done')).toBeVisible()
 			await expect(page.locator('.task-view .heading .is-done')).toContainText('Done')
 			await expect(page.locator('.global-notification')).toContainText('Success')
-			await expect(page.locator('.task-view .action-buttons .button').filter({hasText: 'Mark as undone'})).toBeVisible()
+			await expect(page.locator('.task-view .button--mark-done')).toContainText('Mark as undone')
 		})
 
 		test('Shows a task identifier since the project has one', async ({authenticatedPage: page}) => {
@@ -664,8 +665,8 @@ test.describe('Task', () => {
 			const saved = page.waitForResponse(r =>
 				r.url().includes(`/tasks/${task.id}`) && r.request().method() === 'PATCH',
 			)
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Priority'}).click()
-			await page.locator('.task-view .columns.details .column').filter({hasText: 'Priority'}).locator('.select select').selectOption('Urgent')
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Priority'}).click()
+			await page.locator('.task-view .task-props__grid .column').filter({hasText: 'Priority'}).locator('.select select').selectOption('Urgent')
 			await saved
 
 			const resp = await apiContext.get(`tasks/${task.id}`, {
@@ -689,8 +690,8 @@ test.describe('Task', () => {
 
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await expect(page.locator('.task-view .action-buttons .button').filter({hasText: 'Add Labels'})).toBeVisible()
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Add Labels'}).click()
+			await expect(page.locator('.task-view .property-add__chip').filter({hasText: 'Labels'})).toBeVisible()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Labels'}).click()
 			await page.locator('.task-view .details.labels-list .multiselect input').fill(newLabelText)
 			const createOption = page.locator('.task-view .details.labels-list .multiselect .search-results .is-create-option')
 			await expect(createOption).toHaveRole('option')
@@ -712,7 +713,7 @@ test.describe('Task', () => {
 
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Add Labels'}).click()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Labels'}).click()
 			const labelInput = page.locator('.task-view .details.labels-list .multiselect input')
 			await labelInput.fill(newLabelText)
 			const createOption = page.locator('.task-view .details.labels-list .multiselect .search-results .is-create-option')
@@ -749,7 +750,7 @@ test.describe('Task', () => {
 
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Add Labels'}).click()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Labels'}).click()
 			const labelInput = page.locator('.task-view .details.labels-list .multiselect input')
 			await labelInput.fill(labels[0].title)
 			await page.locator('.task-view .details.labels-list .multiselect .search-results').waitFor({state: 'visible'})
@@ -821,7 +822,7 @@ test.describe('Task', () => {
 			await page.goto(`/tasks/${tasks[0].id}`)
 			await page.waitForLoadState('networkidle')
 
-			const dueDateColumn = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'})
+			const dueDateColumn = page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'})
 			await expect(dueDateColumn).not.toBeVisible()
 			await page.locator('.task-view .action-buttons').click()
 			await page.locator('body').press('d')
@@ -836,11 +837,11 @@ test.describe('Task', () => {
 		})
 
 		async function openDueDatePopupWithShortcut(page: Page): Promise<Locator> {
-			const action = page.getByRole('button', {name: 'Set Due Date', exact: true})
-			await expect(action).toBeVisible()
-			await action.press('d')
+			// The Due Date chip is hidden once the task has one, so send the shortcut from the page.
+			await expect(page.locator('.task-view .heading')).toBeVisible()
+			await page.locator('body').press('d')
 
-			const column = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'})
+			const column = page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'})
 			const popup = column.locator('.datepicker .datepicker-popup')
 			await expect(popup).toBeVisible()
 			await expect(column.locator('.datepicker .show')).toBeFocused()
@@ -858,14 +859,14 @@ test.describe('Task', () => {
 			await page.goto(`/tasks/${tasks[0].id}`)
 			await page.waitForLoadState('networkidle')
 
-			const setDueDateButton = page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Due Date'})
+			const setDueDateButton = page.locator('.task-view .property-add__chip').filter({hasText: 'Due Date'})
 			await expect(setDueDateButton).toBeVisible({timeout: 10000})
 			await setDueDateButton.click()
 
-			const popup = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.datepicker .datepicker-popup')
+			const popup = page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.datepicker .datepicker-popup')
 			await expect(popup).toBeVisible()
 			await expect(popup.locator('.datepicker__quick-select-date').first()).not.toBeFocused()
-			await expect(page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.datepicker .show')).toBeFocused()
+			await expect(page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.datepicker .show')).toBeFocused()
 			await page.keyboard.press('Tab')
 			await expect(popup.locator('.datepicker__quick-select-date').first()).toBeFocused()
 		})
@@ -879,7 +880,7 @@ test.describe('Task', () => {
 			await page.goto(`/tasks/${tasks[0].id}`)
 			await page.waitForLoadState('networkidle')
 
-			const column = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'})
+			const column = page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'})
 			const trigger = column.locator('.datepicker .show')
 			const popup = column.locator('.datepicker-popup')
 			const firstShortcut = popup.locator('.datepicker__quick-select-date').first()
@@ -921,15 +922,12 @@ test.describe('Task', () => {
 			await page.goto(`/tasks/${tasks[0].id}`)
 			await page.waitForLoadState('networkidle')
 
-			for (const [buttonLabel, columnTitle] of [
-				['Set Start Date', 'Start Date'],
-				['Set End Date', 'End Date'],
-			] as const) {
-				const button = page.locator('.task-view .action-buttons .button').filter({hasText: buttonLabel})
+			for (const columnTitle of ['Start Date', 'End Date'] as const) {
+				const button = await propertyChip(page, columnTitle)
 				await expect(button).toBeVisible({timeout: 10000})
 				await button.click()
 
-				const popup = page.locator('.task-view .columns.details .column').filter({hasText: columnTitle}).locator('.datepicker .datepicker-popup')
+				const popup = page.locator('.task-view .task-props__grid .column').filter({hasText: columnTitle}).locator('.datepicker .datepicker-popup')
 				await expect(popup).toBeVisible()
 				await expect(popup.locator('.datepicker__quick-select-date').first()).not.toBeFocused()
 				await page.keyboard.press('Tab')
@@ -978,7 +976,7 @@ test.describe('Task', () => {
 			await page.waitForLoadState('networkidle')
 
 			const popup = await openDueDatePopupWithShortcut(page)
-			const column = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'})
+			const column = page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'})
 			const showButton = column.locator('.datepicker .show')
 			await expect(showButton).toContainText('Click here to set a due date')
 
@@ -1054,7 +1052,7 @@ test.describe('Task', () => {
 			await popup.getByRole('button', {name: 'Confirm', exact: true}).click()
 			await expect(popup).not.toBeVisible()
 
-			const trigger = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.datepicker .show')
+			const trigger = page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.datepicker .show')
 			await trigger.click()
 			await expect(popup).toBeVisible()
 			await expect(trigger).toBeFocused()
@@ -1074,7 +1072,7 @@ test.describe('Task', () => {
 			await page.goto(`/tasks/${tasks[0].id}`)
 			await page.waitForLoadState('networkidle')
 
-			const setDueDateButton = page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Due Date'})
+			const setDueDateButton = page.locator('.task-view .property-add__chip').filter({hasText: 'Due Date'})
 			await expect(setDueDateButton).toBeVisible({timeout: 10000})
 			await setDueDateButton.click()
 
@@ -1086,7 +1084,7 @@ test.describe('Task', () => {
 			await expect(confirmButton).toBeVisible()
 			await confirmButton.click()
 
-			await expect(page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker-popup')).not.toBeVisible()
+			await expect(page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker-popup')).not.toBeVisible()
 			await expect(page.locator('.global-notification')).toContainText('Success')
 		})
 
@@ -1098,11 +1096,11 @@ test.describe('Task', () => {
 			await page.goto(`/tasks/${tasks[0].id}`)
 			await page.waitForLoadState('networkidle')
 
-			const setDueDateButton = page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Due Date'})
+			const setDueDateButton = page.locator('.task-view .property-add__chip').filter({hasText: 'Due Date'})
 			await expect(setDueDateButton).toBeVisible({timeout: 10000})
 			await setDueDateButton.click()
 
-			const datepickerShow = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker .show')
+			const datepickerShow = page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker .show')
 			await expect(datepickerShow).toBeVisible()
 
 			const todayButton = page.locator('.datepicker-popup .calendar-month__day.is-today')
@@ -1117,8 +1115,8 @@ test.describe('Task', () => {
 			today.setHours(12)
 			today.setMinutes(0)
 			today.setSeconds(0)
-			await expect(page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker-popup')).not.toBeVisible()
-			await expect(page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input')).toContainText(dayjs(today).fromNow())
+			await expect(page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker-popup')).not.toBeVisible()
+			await expect(page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.date-input')).toContainText(dayjs(today).fromNow())
 			await expect(page.locator('.global-notification')).toContainText('Success')
 		})
 
@@ -1142,11 +1140,11 @@ test.describe('Task', () => {
 			await page.goto(`/tasks/${tasks[0].id}`)
 			await page.waitForLoadState('networkidle')
 
-			const setDueDateButton = page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Due Date'})
+			const setDueDateButton = page.locator('.task-view .property-add__chip').filter({hasText: 'Due Date'})
 			await expect(setDueDateButton).toBeVisible({timeout: 10000})
 			await setDueDateButton.click()
 
-			const datepickerShow = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker .show')
+			const datepickerShow = page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker .show')
 			await expect(datepickerShow).toBeVisible()
 
 			const dateButton = page.locator(`.datepicker-popup .calendar-month__day[aria-label="${today.toLocaleString('en-US', {month: 'long'})} ${today.getDate()}, ${today.getFullYear()}"]`)
@@ -1157,8 +1155,8 @@ test.describe('Task', () => {
 			await expect(confirmButton).toBeVisible()
 			await confirmButton.click()
 
-			await expect(page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker-popup')).not.toBeVisible()
-			await expect(page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input')).toContainText(dayjs(today).fromNow())
+			await expect(page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker-popup')).not.toBeVisible()
+			await expect(page.locator('.task-view .task-props__grid .column').filter({hasText: 'Due Date'}).locator('.date-input')).toContainText(dayjs(today).fromNow())
 			await expect(page.locator('.global-notification')).toContainText('Success')
 		})
 
@@ -1215,8 +1213,8 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Reminders'}).click()
-			await page.locator('.task-view .columns.details .column button').filter({hasText: 'Add a reminder'}).click()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Reminders'}).click()
+			await page.locator('.task-view .task-props__grid .column button').filter({hasText: 'Add a reminder'}).click()
 			await page.locator('.datepicker__quick-select-date').filter({hasText: 'Tomorrow'}).click()
 
 			const openPopup = page.locator('.reminder-options-popup.is-open')
@@ -1234,8 +1232,8 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Reminders'}).click()
-			await page.locator('.task-view .columns.details .column button').filter({hasText: 'Add a reminder'}).click()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Reminders'}).click()
+			await page.locator('.task-view .task-props__grid .column button').filter({hasText: 'Add a reminder'}).click()
 			await expect(page.locator('.datepicker__quick-select-date')).not.toBeVisible()
 			// Use .is-open to target the currently open popup
 			const openPopup = page.locator('.reminder-options-popup.is-open')
@@ -1254,8 +1252,8 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Reminders'}).click()
-			await page.locator('.task-view .columns.details .column button').filter({hasText: 'Add a reminder'}).click()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Reminders'}).click()
+			await page.locator('.task-view .task-props__grid .column button').filter({hasText: 'Add a reminder'}).click()
 			await expect(page.locator('.datepicker__quick-select-date')).not.toBeVisible()
 			// Use .is-open to target the currently open popup
 			const openPopup = page.locator('.reminder-options-popup.is-open')
@@ -1274,8 +1272,8 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Reminders'}).click()
-			await page.locator('.task-view .columns.details .column button').filter({hasText: 'Add a reminder'}).click()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Reminders'}).click()
+			await page.locator('.task-view .task-props__grid .column button').filter({hasText: 'Add a reminder'}).click()
 			await expect(page.locator('.datepicker__quick-select-date')).not.toBeVisible()
 			// Use .is-open to target the currently open popup
 			const openPopup = page.locator('.reminder-options-popup.is-open')
@@ -1298,8 +1296,8 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Reminders'}).click()
-			await page.locator('.task-view .columns.details .column button').filter({hasText: 'Add a reminder'}).click()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Reminders'}).click()
+			await page.locator('.task-view .task-props__grid .column button').filter({hasText: 'Add a reminder'}).click()
 			await expect(page.locator('.datepicker__quick-select-date')).not.toBeVisible()
 			// Use .is-open to target the currently open popup
 			const openPopup = page.locator('.reminder-options-popup.is-open')
@@ -1321,8 +1319,8 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Reminders'}).click()
-			await page.locator('.task-view .columns.details .column button').filter({hasText: 'Add a reminder'}).click()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Reminders'}).click()
+			await page.locator('.task-view .task-props__grid .column button').filter({hasText: 'Add a reminder'}).click()
 
 			const openPopup = page.locator('.reminder-options-popup.is-open')
 			await expect(openPopup.locator('.calendar-month')).toBeVisible()
@@ -1364,8 +1362,8 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Reminders'}).click()
-			await page.locator('.task-view .columns.details .column button').filter({hasText: 'Add a reminder'}).click()
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Reminders'}).click()
+			await page.locator('.task-view .task-props__grid .column button').filter({hasText: 'Add a reminder'}).click()
 
 			const openPopup = page.locator('.reminder-options-popup.is-open')
 			// When no due date, the absolute date form should show directly
@@ -1381,11 +1379,11 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Priority'}).click()
-			await page.locator('.task-view .columns.details .column').filter({hasText: 'Priority'}).locator('.select select').selectOption('Urgent')
+			await page.locator('.task-view .property-add__chip').filter({hasText: 'Priority'}).click()
+			await page.locator('.task-view .task-props__grid .column').filter({hasText: 'Priority'}).locator('.select select').selectOption('Urgent')
 			await expect(page.locator('.global-notification')).toContainText('Success')
 
-			await expect(page.locator('.task-view .columns.details .column').filter({hasText: 'Priority'}).locator('.select select')).toHaveValue('4')
+			await expect(page.locator('.task-view .task-props__grid .column').filter({hasText: 'Priority'}).locator('.select select')).toHaveValue('4')
 		})
 
 		test('Can set the progress for a task', async ({authenticatedPage: page}) => {
@@ -1394,14 +1392,14 @@ test.describe('Task', () => {
 			})
 			await page.goto(`/tasks/${tasks[0].id}`)
 
-			await page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Progress'}).click()
-			await page.locator('.task-view .columns.details .column').filter({hasText: 'Progress'}).locator('.select select').selectOption('50%')
+			await (await propertyChip(page, 'Progress')).click()
+			await page.locator('.task-view .task-props__grid .column').filter({hasText: 'Progress'}).locator('.select select').selectOption('50%')
 			await expect(page.locator('.global-notification')).toContainText('Success')
 
 			await page.waitForTimeout(200)
 
-			await expect(page.locator('.task-view .columns.details .column').filter({hasText: 'Progress'}).locator('.select select')).toBeVisible()
-			await expect(page.locator('.task-view .columns.details .column').filter({hasText: 'Progress'}).locator('.select select')).toHaveValue('0.5')
+			await expect(page.locator('.task-view .task-props__grid .column').filter({hasText: 'Progress'}).locator('.select select')).toBeVisible()
+			await expect(page.locator('.task-view .task-props__grid .column').filter({hasText: 'Progress'}).locator('.select select')).toHaveValue('0.5')
 		})
 
 		test('Can add an attachment to a task', async ({authenticatedPage: page, apiContext, userToken}) => {

@@ -34,82 +34,99 @@
 			v-else-if="visible"
 			class="task-view"
 		>
-			<BaseButton
-				v-if="!isModal"
-				class="back-button mbs-2"
-				@click="goBack()"
+			<!-- Where the task lives and how to get back, then the title with the one action that
+				matters most (done) beside it. Same place on phones and desktop, dialog and page. -->
+			<header
+				class="task-header"
+				:class="{'has-close': isModal}"
 			>
-				<Icon icon="arrow-left" />
-				{{ $t('task.detail.back') }}
-			</BaseButton>
-			<Heading
-				ref="heading"
-				:task="task"
-				:can-write="canWrite"
-				:has-close="isModal"
-				@close="$emit('close')"
-			/>
-			<nav
-				v-if="project?.id"
-				aria-label="Breadcrumb"
-				class="subtitle"
-			>
-				<template
-					v-for="p in projectList.getAncestors(project)"
-					:key="p.id"
-				>
-					<a
-						v-if="typeof router.options.history.state.back === 'string' && router.options.history.state.back.includes('/projects/'+p.id+'/')"
-						v-shortcut="p.id === project?.id ? SHORTCUTS.taskDetail.openProject : ''"
-						@click="router.back()"
+				<div class="task-header__nav">
+					<BaseButton
+						v-if="!isModal"
+						v-tooltip="$t('task.detail.back')"
+						class="back-button"
+						:aria-label="$t('task.detail.back')"
+						@click="goBack()"
 					>
-						{{ getProjectTitle(p) }}
-					</a>
-					<RouterLink
-						v-else
-						v-shortcut="p.id === project?.id ? SHORTCUTS.taskDetail.openProject : ''"
-						:to="{ name: 'project.index', params: { projectId: p.id } }"
+						<Icon icon="arrow-left" />
+					</BaseButton>
+					<nav
+						v-if="project?.id"
+						aria-label="Breadcrumb"
+						class="subtitle"
 					>
-						{{ getProjectTitle(p) }}
-					</RouterLink>
-					<span
-						v-if="p.id !== project?.id"
-						class="has-text-grey-light"
-					> &gt; </span>
-				</template>
-				<BucketSelect
-					:task="task"
-					:can-write="canWrite"
-				/>
-			</nav>
+						<template
+							v-for="p in projectList.getAncestors(project)"
+							:key="p.id"
+						>
+							<a
+								v-if="typeof router.options.history.state.back === 'string' && router.options.history.state.back.includes('/projects/'+p.id+'/')"
+								v-shortcut="p.id === project?.id ? SHORTCUTS.taskDetail.openProject : ''"
+								@click="router.back()"
+							>
+								{{ getProjectTitle(p) }}
+							</a>
+							<RouterLink
+								v-else
+								v-shortcut="p.id === project?.id ? SHORTCUTS.taskDetail.openProject : ''"
+								:to="{ name: 'project.index', params: { projectId: p.id } }"
+							>
+								{{ getProjectTitle(p) }}
+							</RouterLink>
+							<span
+								v-if="p.id !== project?.id"
+								class="subtitle__separator"
+								aria-hidden="true"
+							>/</span>
+						</template>
+						<BucketSelect
+							:task="task"
+							:can-write="canWrite"
+						/>
+					</nav>
+				</div>
 
-			<!-- Phones stack the action panel under all the content, so finishing a task meant scrolling
-				past the description and comments. This copy sits right under the title on phones only;
-				the shortcut stays on the panel's button. -->
-			<XButton
-				v-if="canWrite"
-				:class="{'is-pending': !task.done}"
-				class="mobile-mark-done d-print-none"
-				icon="check-double"
-				variant="secondary"
-				@click="toggleTaskDone()"
+				<div class="task-header__main">
+					<Heading
+						ref="heading"
+						:task="task"
+						:can-write="canWrite"
+						:has-close="isModal"
+						@close="$emit('close')"
+					/>
+					<XButton
+						v-if="canWrite"
+						v-shortcut="SHORTCUTS.taskDetail.done"
+						:class="{'is-pending': !task.done}"
+						class="button--mark-done d-print-none"
+						:icon="task.done ? 'undo' : 'check'"
+						variant="secondary"
+						:shadow="false"
+						@click="toggleTaskDone()"
+					>
+						{{ task.done ? $t('task.detail.undone') : $t('task.detail.done') }}
+					</XButton>
+				</div>
+
+				<ChecklistSummary :task="task" />
+			</header>
+
+			<div
+				class="task-body"
+				:class="{'has-side': hasSidePanel}"
 			>
-				{{ task.done ? $t('task.detail.undone') : $t('task.detail.done') }}
-			</XButton>
-
-			<ChecklistSummary :task="task" />
-
-			<!-- Content and buttons -->
-			<div class="columns mbs-2">
-				<!-- Content -->
-				<div
-					:class="{'is-two-thirds': canWrite}"
-					class="column detail-content"
+				<!-- The task's properties, then chips to add the ones it doesn't have yet. These chips
+					replace the old fifteen-button action list, which on phones sat below the description
+					and every comment: setting a due date meant scrolling past the whole task. -->
+				<section
+					v-if="hasActiveProperties || canWrite"
+					class="task-props"
+					:aria-label="$t('task.detail.properties')"
 				>
-					<div class="columns details">
+					<div class="task-props__grid details">
 						<div
 							v-if="activeFields.assignees"
-							class="column assignees"
+							class="column assignees is-wide"
 						>
 							<!-- Assignees -->
 							<div class="detail-title">
@@ -129,31 +146,9 @@
 								class="mbs-2"
 							/>
 						</div>
-						<CustomTransition
-							name="flash-background"
-							appear
-						>
-							<div
-								v-if="activeFields.priority"
-								class="column"
-							>
-								<!-- Priority -->
-								<div class="detail-title">
-									<Icon icon="exclamation-circle" />
-									{{ $t('task.attributes.priority') }}
-								</div>
-								<PrioritySelect
-									:ref="e => setFieldRef('priority', e)"
-									v-model="task.priority"
-									:disabled="!canWrite"
-									@update:modelValue="setPriority"
-								/>
-							</div>
-						</CustomTransition>
-						<CustomTransition
-							name="flash-background"
-							appear
-						>
+						<!-- No "appear": a freshly opened task shouldn't flash every property blue,
+							only the one you just added. -->
+						<CustomTransition name="flash-background">
 							<div
 								v-if="activeFields.dueDate"
 								class="column"
@@ -185,31 +180,25 @@
 								</div>
 							</div>
 						</CustomTransition>
-						<CustomTransition
-							name="flash-background"
-							appear
-						>
+						<CustomTransition name="flash-background">
 							<div
-								v-if="activeFields.percentDone"
+								v-if="activeFields.priority"
 								class="column"
 							>
-								<!-- Progress -->
+								<!-- Priority -->
 								<div class="detail-title">
-									<Icon icon="percent" />
-									{{ $t('task.attributes.percentDone') }}
+									<Icon icon="exclamation-circle" />
+									{{ $t('task.attributes.priority') }}
 								</div>
-								<PercentDoneSelect
-									:ref="e => setFieldRef('percentDone', e)"
-									v-model="task.percent_done"
+								<PrioritySelect
+									:ref="e => setFieldRef('priority', e)"
+									v-model="task.priority"
 									:disabled="!canWrite"
-									@update:modelValue="setPercentDone"
+									@update:modelValue="setPriority"
 								/>
 							</div>
 						</CustomTransition>
-						<CustomTransition
-							name="flash-background"
-							appear
-						>
+						<CustomTransition name="flash-background">
 							<div
 								v-if="activeFields.startDate"
 								class="column"
@@ -241,10 +230,7 @@
 								</div>
 							</div>
 						</CustomTransition>
-						<CustomTransition
-							name="flash-background"
-							appear
-						>
+						<CustomTransition name="flash-background">
 							<div
 								v-if="activeFields.endDate"
 								class="column"
@@ -276,13 +262,46 @@
 								</div>
 							</div>
 						</CustomTransition>
-						<CustomTransition
-							name="flash-background"
-							appear
-						>
+						<CustomTransition name="flash-background">
+							<div
+								v-if="activeFields.percentDone"
+								class="column"
+							>
+								<!-- Progress -->
+								<div class="detail-title">
+									<Icon icon="percent" />
+									{{ $t('task.attributes.percentDone') }}
+								</div>
+								<PercentDoneSelect
+									:ref="e => setFieldRef('percentDone', e)"
+									v-model="task.percent_done"
+									:disabled="!canWrite"
+									@update:modelValue="setPercentDone"
+								/>
+							</div>
+						</CustomTransition>
+						<CustomTransition name="flash-background">
+							<div
+								v-if="activeFields.color"
+								class="column"
+							>
+								<!-- Color -->
+								<div class="detail-title">
+									<Icon icon="fill-drip" />
+									{{ $t('task.attributes.color') }}
+								</div>
+								<ColorPicker
+									:ref="e => setFieldRef('color', e)"
+									v-model="taskColor"
+									menu-position="bottom"
+									@update:modelValue="saveTask()"
+								/>
+							</div>
+						</CustomTransition>
+						<CustomTransition name="flash-background">
 							<div
 								v-if="activeFields.reminders"
-								class="column"
+								class="column is-wide"
 							>
 								<!-- Reminders -->
 								<div class="detail-title">
@@ -298,13 +317,10 @@
 								/>
 							</div>
 						</CustomTransition>
-						<CustomTransition
-							name="flash-background"
-							appear
-						>
+						<CustomTransition name="flash-background">
 							<div
 								v-if="activeFields.repeatAfter"
-								class="column"
+								class="column is-wide"
 							>
 								<!-- Repeat after -->
 								<div class="is-flex is-justify-content-space-between">
@@ -331,27 +347,6 @@
 								/>
 							</div>
 						</CustomTransition>
-						<CustomTransition
-							name="flash-background"
-							appear
-						>
-							<div
-								v-if="activeFields.color"
-								class="column"
-							>
-								<!-- Color -->
-								<div class="detail-title">
-									<Icon icon="fill-drip" />
-									{{ $t('task.attributes.color') }}
-								</div>
-								<ColorPicker
-									:ref="e => setFieldRef('color', e)"
-									v-model="taskColor"
-									menu-position="bottom"
-									@update:modelValue="saveTask()"
-								/>
-							</div>
-						</CustomTransition>
 					</div>
 
 					<!-- Labels -->
@@ -360,9 +355,7 @@
 						class="labels-list details"
 					>
 						<div class="detail-title">
-							<span class="icon is-grey">
-								<Icon icon="tags" />
-							</span>
+							<Icon icon="tags" />
 							{{ $t('task.attributes.labels') }}
 						</div>
 						<EditLabels
@@ -375,6 +368,49 @@
 						/>
 					</div>
 
+					<!-- Chips stay mounted while hidden (v-show) because their keyboard shortcuts click
+						them: pressing "d" must still open the due date picker when that chip is hidden
+						because the task already has one, or when it sits behind "More". -->
+					<div
+						v-if="canWrite"
+						v-show="visiblePropertyActions.length > 0 || showMoreChip"
+						ref="propertyAdd"
+						class="property-add d-print-none"
+						role="group"
+						:aria-label="$t('task.detail.addProperty')"
+					>
+						<BaseButton
+							v-for="action in propertyActions"
+							v-show="visiblePropertyActions.includes(action)"
+							:key="action.field"
+							v-shortcut="action.shortcut ?? ''"
+							v-cy="action.cy ?? ''"
+							:data-field="action.field"
+							class="property-add__chip"
+							@click="addProperty(action.field)"
+						>
+							<Icon
+								:icon="action.icon"
+								class="property-add__icon"
+							/>
+							{{ $t(action.label) }}
+						</BaseButton>
+						<BaseButton
+							v-if="showMoreChip"
+							class="property-add__chip is-more"
+							:aria-expanded="false"
+							@click="showMoreProperties()"
+						>
+							<Icon
+								icon="ellipsis-h"
+								class="property-add__icon"
+							/>
+							{{ $t('task.detail.moreProperties') }}
+						</BaseButton>
+					</div>
+				</section>
+
+				<div class="task-main detail-content">
 					<!-- Description -->
 					<div class="details content description">
 						<Description
@@ -382,7 +418,7 @@
 							:can-write="canWrite"
 						/>
 					</div>
-					
+
 					<!-- Reactions -->
 					<Reactions
 						:model-value="task.reactions"
@@ -469,23 +505,14 @@
 						class="content-bottom-marker"
 					/>
 				</div>
-				
-				<!-- Task Actions -->
+
+				<!-- What's left of the action panel: things you do to the task as a whole, not
+					properties of it. Rare enough to sit after the comments on phones. -->
 				<div
 					v-if="canWrite || isModal"
-					class="column is-one-third action-buttons d-print-none"
+					class="action-buttons d-print-none"
 				>
 					<template v-if="canWrite">
-						<XButton
-							v-shortcut="SHORTCUTS.taskDetail.done"
-							:class="{'is-pending': !task.done}"
-							class="button--mark-done"
-							icon="check-double"
-							variant="secondary"
-							@click="toggleTaskDone()"
-						>
-							{{ task.done ? $t('task.detail.undone') : $t('task.detail.done') }}
-						</XButton>
 						<TaskSubscription
 							entity="task"
 							:entity-id="task.id"
@@ -502,69 +529,6 @@
 								task.is_favorite ? $t('task.detail.actions.unfavorite') : $t('task.detail.actions.favorite')
 							}}
 						</XButton>
-						
-						<span class="action-heading">{{ $t('task.detail.organization') }}</span>
-						
-						<XButton
-							v-shortcut="SHORTCUTS.taskDetail.labels"
-							variant="secondary"
-							icon="tags"
-							@click="setFieldActive('labels')"
-						>
-							{{ $t('task.detail.actions.label') }}
-						</XButton>
-						<XButton
-							v-shortcut="SHORTCUTS.taskDetail.priority"
-							variant="secondary"
-							icon="exclamation-circle"
-							@click="setFieldActive('priority')"
-						>
-							{{ $t('task.detail.actions.priority') }}
-						</XButton>
-						<XButton
-							variant="secondary"
-							icon="percent"
-							@click="setFieldActive('percentDone')"
-						>
-							{{ $t('task.detail.actions.percentDone') }}
-						</XButton>
-						<XButton
-							v-shortcut="SHORTCUTS.taskDetail.color"
-							variant="secondary"
-							icon="fill-drip"
-							:icon-color="color"
-							@click="setFieldActive('color')"
-						>
-							{{ $t('task.detail.actions.color') }}
-						</XButton>
-						
-						<span class="action-heading">{{ $t('task.detail.management') }}</span>
-
-						<XButton
-							v-shortcut="SHORTCUTS.taskDetail.assignees"
-							v-cy="'taskDetail.assign'"
-							variant="secondary"
-							icon="users"
-							@click="setFieldActive('assignees')"
-						>
-							{{ $t('task.detail.actions.assign') }}
-						</XButton>
-						<XButton
-							v-shortcut="SHORTCUTS.taskDetail.attachments"
-							variant="secondary"
-							icon="paperclip"
-							@click="openAttachments()"
-						>
-							{{ $t('task.detail.actions.attachments') }}
-						</XButton>
-						<XButton
-							v-shortcut="SHORTCUTS.taskDetail.relatedTasks"
-							variant="secondary"
-							icon="sitemap"
-							@click="setRelatedTasksActive()"
-						>
-							{{ $t('task.detail.actions.relatedTasks') }}
-						</XButton>
 						<XButton
 							v-shortcut="SHORTCUTS.taskDetail.moveProject"
 							variant="secondary"
@@ -579,56 +543,6 @@
 							@click="duplicateCurrentTask"
 						>
 							{{ $t('task.detail.actions.duplicate') }}
-						</XButton>
-
-						<span class="action-heading">{{ $t('task.detail.dateAndTime') }}</span>
-
-						<XButton
-							v-if="timeTrackingEnabled"
-							v-cy="'taskTrackTimeAction'"
-							variant="secondary"
-							:icon="['far', 'clock']"
-							@click="setFieldActive('timeTracking')"
-						>
-							{{ $t('task.detail.actions.timeTracking') }}
-						</XButton>
-
-						<XButton
-							v-shortcut="SHORTCUTS.taskDetail.dueDate"
-							variant="secondary"
-							icon="calendar"
-							@click="setFieldActive('dueDate')"
-						>
-							{{ $t('task.detail.actions.dueDate') }}
-						</XButton>
-						<XButton
-							variant="secondary"
-							icon="play"
-							@click="setFieldActive('startDate')"
-						>
-							{{ $t('task.detail.actions.startDate') }}
-						</XButton>
-						<XButton
-							variant="secondary"
-							icon="stop"
-							@click="setFieldActive('endDate')"
-						>
-							{{ $t('task.detail.actions.endDate') }}
-						</XButton>
-						<XButton
-							v-shortcut="SHORTCUTS.taskDetail.reminder"
-							variant="secondary"
-							:icon="['far', 'clock']"
-							@click="setFieldActive('reminders')"
-						>
-							{{ $t('task.detail.actions.reminders') }}
-						</XButton>
-						<XButton
-							variant="secondary"
-							icon="history"
-							@click="setFieldActive('repeatAfter')"
-						>
-							{{ $t('task.detail.actions.repeatAfter') }}
 						</XButton>
 						<XButton
 							v-shortcut="SHORTCUTS.taskDetail.delete"
@@ -673,10 +587,10 @@ import {unrefElement, useDebounceFn, useElementSize, useIntersectionObserver, us
 import {klona} from 'klona/lite'
 
 import {useTask} from '@/composables/useTask'
-import {getHexColor} from '@/helpers/task'
 import {createTaskDraft, mergeTask} from '@/helpers/task'
 
 import type {Task as ITask} from '@/client/generated'
+import type {IconProp} from '@fortawesome/fontawesome-svg-core'
 import type {ProjectResponse} from '@/client/queries/projects'
 
 import {PRIORITIES} from '@/constants/priorities'
@@ -923,8 +837,6 @@ const canWrite = computed(() => (
 	(taskQuery.task.value?.max_permission ?? 0) > PERMISSIONS.READ
 ))
 
-const color = computed(() => getHexColor(task.value.hex_color))
-
 const isModal = computed(() => Boolean(props.backdropView))
 
 const heading = ref<HTMLElement | null>(null)
@@ -1142,6 +1054,88 @@ function setFieldActive(fieldName: keyof typeof activeFields) {
 
 		datepicker?.open()
 	})
+}
+
+// One chip per property the task can gain. The first five are what people set most; the rest
+// wait behind "More" so a fresh task on a phone shows one short row instead of thirteen chips.
+interface PropertyAction {
+	field: FieldType
+	label: string
+	icon: IconProp
+	shortcut?: string
+	cy?: string
+	secondary?: boolean
+}
+
+const propertyActions = computed<PropertyAction[]>(() => [
+	{field: 'dueDate', label: 'task.attributes.dueDate', icon: 'calendar', shortcut: SHORTCUTS.taskDetail.dueDate},
+	{field: 'assignees', label: 'task.attributes.assignees', icon: 'users', shortcut: SHORTCUTS.taskDetail.assignees, cy: 'taskDetail.assign'},
+	{field: 'labels', label: 'task.attributes.labels', icon: 'tags', shortcut: SHORTCUTS.taskDetail.labels},
+	{field: 'priority', label: 'task.attributes.priority', icon: 'exclamation-circle', shortcut: SHORTCUTS.taskDetail.priority},
+	{field: 'reminders', label: 'task.attributes.reminders', icon: ['far', 'clock'], shortcut: SHORTCUTS.taskDetail.reminder},
+	{field: 'startDate', label: 'task.attributes.startDate', icon: 'play', secondary: true},
+	{field: 'endDate', label: 'task.attributes.endDate', icon: 'stop', secondary: true},
+	{field: 'repeatAfter', label: 'task.attributes.repeat', icon: 'history', secondary: true},
+	{field: 'percentDone', label: 'task.attributes.percentDone', icon: 'percent', secondary: true},
+	{field: 'color', label: 'task.attributes.color', icon: 'fill-drip', shortcut: SHORTCUTS.taskDetail.color, secondary: true},
+	{field: 'attachments', label: 'task.attachment.title', icon: 'paperclip', shortcut: SHORTCUTS.taskDetail.attachments, secondary: true},
+	{field: 'relatedTasks', label: 'task.attributes.relatedTasks', icon: 'sitemap', shortcut: SHORTCUTS.taskDetail.relatedTasks, secondary: true},
+	...(timeTrackingEnabled.value
+		? [{field: 'timeTracking', label: 'task.detail.actions.timeTracking', icon: ['far', 'clock'], secondary: true} satisfies PropertyAction]
+		: []),
+])
+
+const showAllProperties = ref(false)
+const propertyAdd = useTemplateRef<HTMLElement>('propertyAdd')
+
+// "More" disappears once pressed, so hand keyboard focus to the first chip it revealed instead of
+// dropping it on the page.
+async function showMoreProperties() {
+	const firstRevealed = hiddenSecondaryActions.value[0]
+	showAllProperties.value = true
+	if (!firstRevealed) {
+		return
+	}
+	await nextTick()
+	propertyAdd.value?.querySelector<HTMLElement>(`[data-field="${firstRevealed.field}"]`)?.focus()
+}
+
+// Attachments count as shown once the task has any, since the section then has its own upload button.
+function isPropertyShown(field: FieldType): boolean {
+	return field === 'attachments'
+		? activeFields.attachments || hasAttachments.value
+		: activeFields[field]
+}
+
+const visiblePropertyActions = computed(() => propertyActions.value.filter(action =>
+	!isPropertyShown(action.field) && (!action.secondary || showAllProperties.value)))
+
+const hiddenSecondaryActions = computed(() => propertyActions.value.filter(action =>
+	action.secondary && !isPropertyShown(action.field)))
+
+// Shown even when every common property is already set, or the rest would be unreachable.
+const showMoreChip = computed(() => !showAllProperties.value && hiddenSecondaryActions.value.length > 0)
+
+// Only the fields that render as cells in the properties panel; attachments, relations and time
+// tracking live in the main column.
+const hasActiveProperties = computed(() => (
+	['assignees', 'dueDate', 'priority', 'startDate', 'endDate', 'percentDone', 'color', 'reminders', 'repeatAfter', 'labels'] as const
+).some(field => activeFields[field]))
+
+// A read-only task with nothing set has nothing for a second column; it reads better full width.
+const hasSidePanel = computed(() => canWrite.value || isModal.value || hasActiveProperties.value)
+
+function addProperty(field: FieldType) {
+	switch (field) {
+		case 'attachments':
+			openAttachments()
+			return
+		case 'relatedTasks':
+			setRelatedTasksActive()
+			return
+		default:
+			setFieldActive(field)
+	}
 }
 
 function openAttachments() {
@@ -1382,12 +1376,63 @@ function setRelatedTasksActive() {
 	opacity: 0;
 }
 
+// ---- Header: path back, title, done ----
 
-// Breadcrumb under the title: where the task lives, quietly.
+.task-header {
+	margin-block-end: 1.25rem;
+
+	// The dialog's close button sits in the top corner until the dialog is wide enough for it to
+	// move outside; keep the breadcrumb and the done button clear of it.
+	&.has-close {
+		@media screen and (max-width: $desktop) {
+			padding-inline-end: 3.25rem;
+		}
+	}
+}
+
+.task-header__nav {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	min-block-size: 2.25rem;
+	margin-block-end: .5rem;
+}
+
+// A round icon button instead of the "← Back to project" text link: same job, a third of the room.
+.back-button {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+	border-radius: 50%;
+	color: var(--grey-600);
+	background: hsla(var(--grey-500-hsl), .1);
+	transition: background-color $transition, color $transition;
+
+	&:hover,
+	&:focus-visible {
+		background: hsla(var(--grey-500-hsl), .18);
+		color: var(--text-strong);
+	}
+
+	@media (pointer: coarse) {
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
+	}
+}
+
+// Breadcrumb: where the task lives, quietly.
 .subtitle {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	min-inline-size: 0;
+	margin: 0;
 	color: var(--grey-500);
 	font-size: .875rem;
-	margin-block: .25rem .75rem;
+	line-height: 1.4;
 
 	a {
 		color: var(--grey-700);
@@ -1399,8 +1444,121 @@ function setRelatedTasksActive() {
 	}
 }
 
-h2 .button {
-	vertical-align: middle;
+.subtitle__separator {
+	color: var(--grey-400);
+	margin-inline: .375rem;
+}
+
+.task-header__main {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+
+	> .heading {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+	}
+
+	@media screen and (max-width: $tablet) {
+		flex-direction: column;
+		align-items: stretch;
+		gap: .625rem;
+	}
+}
+
+// The task's main action. A soft green pill beside the title rather than a full-width neon block:
+// clearly the thing to press, without shouting louder than the title it finishes. The extra
+// .task-view keeps these rules ahead of the button's own variant styles whatever order the
+// stylesheets load in.
+.task-view .button.button--mark-done {
+	flex: none;
+	gap: .5rem;
+	min-block-size: 2.5rem;
+	padding-inline: 1rem 1.125rem;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	box-shadow: none;
+	font-weight: 600;
+	background: hsla(var(--grey-500-hsl), .12);
+	color: var(--text);
+
+	&:hover {
+		background: hsla(var(--grey-500-hsl), .2);
+	}
+
+	:deep(.icon) {
+		color: inherit;
+	}
+
+	&.is-pending {
+		background: hsla(var(--success-h), var(--success-s), var(--success-l), .16);
+		border-color: hsla(var(--success-h), var(--success-s), var(--success-l), .4);
+		color: hsl(var(--success-h), 70%, 26%);
+
+		&:hover {
+			background: hsla(var(--success-h), var(--success-s), var(--success-l), .26);
+		}
+
+		:root.dark & {
+			color: hsl(var(--success-h), 60%, 62%);
+		}
+	}
+
+	@media (pointer: coarse) {
+		min-block-size: 2.75rem;
+	}
+
+	@media screen and (max-width: $tablet) {
+		align-self: flex-start;
+	}
+}
+
+.checklist-summary {
+	padding-inline-start: .25rem;
+}
+
+// ---- Body: properties, main column, actions ----
+
+// Phones and tablets: one column in reading order (properties, description and comments, then the
+// actions). Desktop: description and comments on the left, properties and actions in a side column.
+.task-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0 2rem;
+
+	&.has-side {
+		@media screen and (min-width: $desktop) {
+			grid-template-columns: minmax(0, 1fr) 17.5rem;
+			grid-template-rows: auto 1fr;
+			grid-template-areas: "main props" "main actions";
+
+			> .task-props {
+				grid-area: props;
+			}
+
+			> .task-main {
+				grid-area: main;
+			}
+
+			> .action-buttons {
+				grid-area: actions;
+			}
+		}
+	}
+}
+
+.task-props {
+	min-inline-size: 0;
+	margin-block-end: 1.25rem;
+}
+
+.task-main {
+	min-inline-size: 0;
+
+	// The first section starts level with the side column instead of a heading's top margin below it.
+	> .description :deep(h2.task-section-title) {
+		margin-block-start: 0;
+	}
 }
 
 .icon.is-grey {
@@ -1465,30 +1623,30 @@ h2 .button {
 	.none {
 		font-style: italic;
 	}
-
-	// Break after the 2nd element
-	.column:nth-child(2n) {
-		page-break-after: always; // CSS 2.1 syntax
-		break-after: always; // New syntax
-	}
-
 }
 
-// The task's properties as a grid of small cells instead of loose Bulma columns: each cell is one
-// fact (who, when, how urgent), aligned and scannable, and the grid reflows to two or one column
-// on narrow screens.
-.detail-content > .columns.details {
+// Each property is one small cell: two to a row on phones and tablets, one per row in the desktop
+// side column. Assignees, reminders and repeat need the full width for their controls.
+.task-props > .task-props__grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: .5rem;
 	margin: 0 0 .5rem;
 	padding: 0;
 
-	@media screen and (max-width: $tablet) {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	// With nothing set Vue leaves only comment nodes, which :empty ignores.
+	&:empty {
+		display: none;
+	}
+
+	.has-side & {
+		@media screen and (min-width: $desktop) {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 
 	> .column {
+		margin: 0;
 		padding: .5rem .625rem .375rem;
 		border-radius: 12px;
 		background: var(--white);
@@ -1496,9 +1654,14 @@ h2 .button {
 		min-inline-size: 0;
 	}
 
-	// Assignee search needs the room.
-	> .column.assignees {
+	> .column.is-wide {
 		grid-column: 1 / -1;
+	}
+
+	// The repeat controls are a small form; stretched across a tablet-wide cell its label and value
+	// end up a screen apart.
+	> .column :deep(.repeat-after-input) {
+		max-inline-size: 24rem;
 	}
 
 	// The cell is already the box: its select or input shouldn't draw a second one until touched.
@@ -1517,7 +1680,7 @@ h2 .button {
 	}
 }
 
-.detail-content > .labels-list.details {
+.task-props > .labels-list {
 	padding: .5rem .625rem;
 	margin-block-end: .5rem;
 	border-radius: 12px;
@@ -1577,6 +1740,58 @@ h2 .button {
 	}
 }
 
+// Dashed pills read as "add": each one turns into a property cell above when tapped.
+.property-add {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .375rem;
+}
+
+.property-add__chip {
+	display: inline-flex;
+	align-items: center;
+	gap: .375rem;
+	min-block-size: 2rem;
+	padding: .25rem .75rem;
+	border: 1px dashed hsla(var(--grey-500-hsl), .45);
+	border-radius: 999px;
+	color: var(--grey-700);
+	font-size: .8125rem;
+	font-weight: 500;
+	line-height: 1.2;
+	transition: background-color $transition, border-color $transition, color $transition;
+
+	&:hover,
+	&:focus-visible {
+		border-style: solid;
+		border-color: color-mix(in srgb, var(--primary) 50%, transparent);
+		background: color-mix(in srgb, var(--primary) 8%, transparent);
+		color: var(--primary);
+	}
+
+	// "More" reveals chips rather than adding something, so it isn't dashed.
+	&.is-more {
+		border-style: solid;
+		border-color: transparent;
+		background: hsla(var(--grey-500-hsl), .1);
+	}
+
+	@media (pointer: coarse) {
+		min-block-size: 2.5rem;
+		padding-inline: .875rem;
+	}
+}
+
+.property-add__icon {
+	font-size: .75rem;
+	color: var(--grey-500);
+
+	.property-add__chip:hover &,
+	.property-add__chip:focus-visible & {
+		color: inherit;
+	}
+}
+
 .attachments {
 	margin-block-end: 0;
 
@@ -1585,164 +1800,75 @@ h2 .button {
 	}
 }
 
-// The action panel: one prominent "done" button, then quiet list-style actions grouped under small
-// headings. Fifteen equally loud white buttons made every action look as important as finishing
-// the task. On phones the actions become a two-column grid so the panel isn't a mile long.
+// Things you do to the task as a whole: a quiet list under the properties on desktop, a two-column
+// grid after the comments on phones. The extra .task-view keeps these ahead of the button's own
+// variant styles whatever order the stylesheets load in.
 .action-buttons {
-	@media screen and (min-width: $tablet) {
-		position: sticky;
-		inset-block-start: $navbar-height + 1.5rem;
-		align-self: flex-start;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-content: start;
+	column-gap: .375rem;
+	margin-block-start: .5rem;
+	padding-block-start: .75rem;
+	border-block-start: 1px solid var(--grey-200);
+
+	// Created / updated spans both columns.
+	> :not(.button) {
+		grid-column: 1 / -1;
 	}
 
-	@media screen and (max-width: $tablet) {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		column-gap: .375rem;
-
-		// Headings, the done button and the created/updated footer span both columns.
-		> .button--mark-done,
-		> :not(.button) {
-			grid-column: 1 / -1;
+	.has-side > & {
+		@media screen and (min-width: $desktop) {
+			grid-template-columns: minmax(0, 1fr);
+			margin-block-start: 0;
 		}
 	}
+}
 
-	.button {
-		inline-size: 100%;
-		margin-block-end: 2px;
-		justify-content: flex-start;
-		gap: .5rem;
-		min-block-size: 2.25rem;
-		padding-inline: .625rem;
-		background: transparent;
-		box-shadow: none;
-		border-radius: 8px;
-		color: var(--text);
-		font-weight: 500;
-		text-align: start;
+.task-view .action-buttons .button {
+	inline-size: 100%;
+	margin-block-end: 2px;
+	justify-content: flex-start;
+	gap: .5rem;
+	min-block-size: 2.25rem;
+	padding-inline: .625rem;
+	background: transparent;
+	box-shadow: none;
+	border-radius: 8px;
+	color: var(--text);
+	font-weight: 500;
+	text-align: start;
 
-		@media (pointer: coarse) {
-			min-block-size: 2.75rem;
-		}
+	@media (pointer: coarse) {
+		min-block-size: 2.75rem;
+	}
+
+	:deep(.icon) {
+		color: var(--grey-500);
+	}
+
+	&:hover {
+		background: hsla(var(--grey-500-hsl), .1);
+		color: var(--text-strong);
+	}
+
+	&.is-danger {
+		color: var(--danger-text);
 
 		:deep(.icon) {
-			color: var(--grey-500);
+			color: inherit;
 		}
 
 		&:hover {
-			background: hsla(var(--grey-500-hsl), .1);
-			color: var(--text-strong);
-		}
-
-		&.has-light-text {
-			color: var(--white);
-		}
-
-		&.is-danger {
-			color: var(--danger-text);
-
-			:deep(.icon) {
-				color: inherit;
-			}
-
-			&:hover {
-				background: hsla(var(--danger-h), var(--danger-s), var(--danger-l), .1);
-			}
-		}
-
-		&.button--mark-done {
-			justify-content: center;
-			min-block-size: 2.75rem;
-			margin-block-end: .75rem;
-			border-radius: 10px;
-			font-weight: 600;
-			background-color: hsla(var(--success-h), var(--success-s), var(--success-l), .14);
-			color: var(--success-dark);
-
-			:deep(.icon) {
-				color: inherit;
-			}
-
-			// bright brand green with fixed dark text passes contrast in both themes
-			&.is-pending {
-				background-color: var(--success);
-				color: hsl(215, 27.9%, 16.9%);
-
-				&:hover,
-				&:focus {
-					filter: brightness(1.05);
-				}
-			}
+			background: hsla(var(--danger-h), var(--danger-s), var(--danger-l), .1);
 		}
 	}
-}
-
-// keep the title clear of the modal's fixed close button
-.is-modal .heading {
-	@media screen and (min-width: $tablet) and (max-width: $desktop) {
-		padding-inline-end: 3.5rem;
-	}
-}
-
-.is-modal .action-buttons {
-	// we need same top margin for the modal close button 
-	@media screen and (min-width: $tablet) {
-		inset-block-start: 6.5rem;
-	}
-	// this is the moment when the fixed close button is outside the modal
-	// => we can fill up the space again
-	@media screen and (width >= calc(#{$desktop} + 84px)) {
-		inset-block-start: 0;
-	}
-}
-
-.checklist-summary {
-	padding-inline-start: .25rem;
 }
 
 .detail-content {
 	@media print {
 		inline-size: 100% !important;
 	}
-}
-
-.mobile-mark-done {
-	display: none;
-
-	@media screen and (max-width: $tablet) {
-		display: flex;
-		inline-size: 100%;
-		min-block-size: 2.75rem;
-		margin-block-end: .75rem;
-		border-radius: 10px;
-		box-shadow: none;
-		font-weight: 600;
-		background-color: hsla(var(--success-h), var(--success-s), var(--success-l), .14);
-		color: var(--success-dark);
-
-		&.is-pending {
-			background-color: var(--success);
-			color: hsl(215, 27.9%, 16.9%);
-		}
-	}
-}
-
-// The panel's own done button would be a duplicate on phones.
-.action-buttons .button.button--mark-done {
-	@media screen and (max-width: $tablet) {
-		display: none;
-	}
-}
-
-.action-heading {
-	text-transform: uppercase;
-	letter-spacing: .06em;
-	color: var(--grey-500);
-	font-size: .6875rem;
-	font-weight: 700;
-	margin: .875rem 0 .25rem;
-	padding-inline: .625rem;
-	display: block;
 }
 
 .scroll-to-comments-button {

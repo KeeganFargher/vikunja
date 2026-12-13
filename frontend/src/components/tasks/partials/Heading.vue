@@ -1,6 +1,6 @@
 <template>
 	<div class="heading">
-		<div class="tw:flex tw:items-center md:tw:items-stretch tw:flex-col tw:gap-1 task-properties">
+		<div class="tw:flex tw:items-center tw:gap-2 task-properties">
 			<div class="tw:flex tw:items-center tw:gap-2">
 				<ColorBubble
 					v-if="task.hex_color !== ''"
@@ -183,16 +183,14 @@ async function cancel(element: HTMLInputElement) {
 </script>
 
 <style lang="scss" scoped>
+// The id (and done pill) sit on a small line above the title at every width, instead of a big grey
+// "#15" beside it on desktop competing with the title for attention.
 .heading {
 	display: flex;
-	justify-content: flex-start;
+	flex-direction: column;
+	align-items: stretch;
+	gap: .125rem;
 	text-transform: none;
-	align-items: center;
-
-	@media screen and (max-width: $tablet) {
-		flex-direction: column;
-		align-items: start;
-	}
 }
 
 .title {
@@ -200,10 +198,12 @@ async function cancel(element: HTMLInputElement) {
 }
 
 .title.input {
-	// 1.8rem is the font-size, 1.125 is the line-height, .3rem padding everywhere, 1px border around the whole thing.
-	min-block-size: calc(1.8rem * 1.125 + .6rem + 2px);
-	margin-inline-end: 0;
-	line-height: 1.2;
+	// .3rem padding everywhere and a 1px border around the whole thing; pulled left by the padding so
+	// the text lines up with the id and breadcrumb above it.
+	font-size: 1.75rem;
+	line-height: 1.25;
+	min-block-size: calc(1.75rem * 1.25 + .6rem + 2px);
+	margin-inline: -.3rem 0;
 
 	@media screen and (max-width: $tablet) {
 		margin: 0 -.3rem .25rem; // the title has 0.3rem padding - this make the text inside of it align with the rest
@@ -214,12 +214,10 @@ async function cancel(element: HTMLInputElement) {
 }
 
 .title.task-id {
-	color: var(--grey-400);
+	color: var(--grey-500);
+	font-size: .8125rem;
+	font-weight: 600;
 	white-space: nowrap;
-
-	@media screen and (max-width: $tablet) {
-		font-size: .875rem;
-	}
 }
 
 .color-bubble {
@@ -249,8 +247,6 @@ async function cancel(element: HTMLInputElement) {
 }
 
 .task-properties {
-	@media screen and (max-width: $tablet) {
-		flex-direction: row;
-	}
+	min-block-size: 1.5rem;
 }
 </style>
